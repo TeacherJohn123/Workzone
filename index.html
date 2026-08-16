@@ -22,7 +22,7 @@
                 <i class="fa-solid fa-broom text-2xl text-yellow-300"></i>
                 <div>
                     <h1 class="text-lg md:text-xl font-bold tracking-wider">班級外掃區與工具管理系統</h1>
-                    <p id="current-view-date-label" class="text-xs text-indigo-200">目前檢視日期：今日即時狀態</p>
+                    <p id="current-view-date-label" class="text-xs text-indigo-200">目前檢視：長期固定排班（今日即時狀態）</p>
                 </div>
             </div>
             <!-- 功能按鈕列 -->
@@ -59,7 +59,7 @@
                 <span><i class="fa-solid fa-users text-indigo-600"></i> 待分配學生</span>
                 <span id="unassigned-count" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
             </h2>
-            <p class="text-xs text-slate-400 mb-3">以下為尚未指派至外掃區的學生座號：</p>
+            <p class="text-xs text-slate-400 mb-3">以下為目前尚未指派至外掃區的學生座號：</p>
             
             <div id="unassigned-container" class="flex flex-wrap gap-1.5 max-h-[50vh] overflow-y-auto p-2 bg-slate-50 rounded-lg border border-slate-200">
                 <!-- 動態生成待分配學生標籤 -->
@@ -71,14 +71,14 @@
             <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200">
                 <div>
                     <h2 class="font-bold text-slate-800 text-lg">外掃區任務分配與工具點選</h2>
-                    <p class="text-xs text-slate-500">透過下拉選單挑選學生座號，系統會自動隨時記錄與儲存。</p>
+                    <p class="text-xs text-slate-500">排班設定會自動保留並延續，僅在有輪替異動時手動調整即可。</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="back-to-today-btn" onclick="backToToday()" class="hidden text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 px-3 py-1 rounded-md bg-indigo-50 transition">
-                        返回今日即時狀態
+                        返回即時排班狀態
                     </button>
                     <button onclick="resetAllAssignments()" class="text-xs text-rose-600 hover:text-rose-800 border border-rose-200 px-3 py-1 rounded-md hover:bg-rose-50 transition">
-                        重設所有分配
+                        清空所有排班
                     </button>
                 </div>
             </div>
@@ -94,7 +94,7 @@
     <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-calendar-days text-indigo-600"></i> 打掃歷史日曆</h3>
+                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-calendar-days text-indigo-600"></i> 打掃歷史日曆紀錄</h3>
                 <button onclick="closeCalendarModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
             
@@ -115,7 +115,7 @@
             </div>
 
             <div class="flex justify-between items-center pt-3 border-t text-xs text-slate-500">
-                <span>💡 點擊有紀錄的日期即可載入該日狀態</span>
+                <span>💡 點擊日期可查詢該日打掃出勤與表現紀錄</span>
                 <button onclick="closeCalendarModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">關閉</button>
             </div>
         </div>
@@ -221,7 +221,6 @@
 
     <!-- JavaScript 邏輯控制 -->
     <script>
-        // 取得今日日期字串 YYYY-MM-DD
         function getTodayStr() {
             const d = new Date();
             const year = d.getFullYear();
@@ -230,7 +229,7 @@
             return `${year}-${month}-${day}`;
         }
 
-        let currentViewDate = getTodayStr(); // 預設檢視今日
+        let currentViewDate = getTodayStr(); // 預設檢視今日即時排班
 
         // 預設 30 位學生
         let STUDENTS = [];
@@ -268,35 +267,37 @@
         let calendarYear = new Date().getFullYear();
         let calendarMonth = new Date().getMonth();
 
-        // 初始化載入 LocalStorage
+        // 初始化載入
         function loadData() {
             const savedTools = localStorage.getItem("cleaning_tools");
             const savedZones = localStorage.getItem("cleaning_zones");
             if (savedTools) TOOL_TAGS = JSON.parse(savedTools);
             if (savedZones) ZONES = JSON.parse(savedZones);
 
-            loadDateData(currentViewDate);
+            if (currentViewDate === getTodayStr()) {
+                // 讀取長期的固定排班
+                const permanentData = localStorage.getItem("cleaning_permanent_assignment");
+                if (permanentData) {
+                    const parsed = JSON.parse(permanentData);
+                    STUDENTS = parsed.students;
+                    if (parsed.zones) ZONES = parsed.zones;
+                } else {
+                    resetStudentsToDefault();
+                }
+            } else {
+                // 讀取歷史日曆的指定日期快照
+                loadHistoryDateData(currentViewDate);
+            }
         }
 
-        // 載入特定日期的資料
-        function loadDateData(dateStr) {
+        function loadHistoryDateData(dateStr) {
             const historyData = localStorage.getItem(`cleaning_history_${dateStr}`);
             if (historyData) {
                 const parsed = JSON.parse(historyData);
                 STUDENTS = parsed.students;
                 if (parsed.zones) ZONES = parsed.zones;
             } else {
-                // 若該日無歷史紀錄，若為今日則重設預設，若為過去則清空配置
-                if (dateStr === getTodayStr()) {
-                    const savedStudents = localStorage.getItem("cleaning_students_today");
-                    if (savedStudents) {
-                        STUDENTS = JSON.parse(savedStudents);
-                    } else {
-                        resetStudentsToDefault();
-                    }
-                } else {
-                    resetStudentsToDefault();
-                }
+                resetStudentsToDefault();
             }
         }
 
@@ -309,17 +310,19 @@
             });
         }
 
-        // 儲存至 LocalStorage
+        // 儲存資料
         function saveData() {
             localStorage.setItem("cleaning_tools", JSON.stringify(TOOL_TAGS));
             localStorage.setItem("cleaning_zones", JSON.stringify(ZONES));
 
-            // 儲存目前檢視日期的紀錄
-            const historyObj = { students: STUDENTS, zones: ZONES };
-            localStorage.setItem(`cleaning_history_${currentViewDate}`, JSON.stringify(historyObj));
-
             if (currentViewDate === getTodayStr()) {
-                localStorage.setItem("cleaning_students_today", JSON.stringify(STUDENTS));
+                // 儲存長期固定排班
+                const permanentObj = { students: STUDENTS, zones: ZONES };
+                localStorage.setItem("cleaning_permanent_assignment", JSON.stringify(permanentObj));
+            } else {
+                // 儲存或更新歷史日曆快照
+                const historyObj = { students: STUDENTS, zones: ZONES };
+                localStorage.setItem(`cleaning_history_${currentViewDate}`, JSON.stringify(historyObj));
             }
         }
 
@@ -341,10 +344,10 @@
             const today = getTodayStr();
 
             if (currentViewDate === today) {
-                label.innerText = `目前檢視日期：今日即時狀態 (${today})`;
+                label.innerText = `目前檢視：長期固定排班（今日即時狀態）`;
                 backBtn.classList.add("hidden");
             } else {
-                label.innerText = `⚠️ 歷史檢視模式：${currentViewDate}`;
+                label.innerText = `⚠️ 歷史日曆檢視模式：${currentViewDate}`;
                 backBtn.classList.remove("hidden");
             }
         }
@@ -491,7 +494,6 @@
             const todayStr = getTodayStr();
 
             let html = "";
-            // 空白補齊
             for (let i = 0; i < firstDayIndex; i++) {
                 html += `<div></div>`;
             }
@@ -522,7 +524,11 @@
 
         function selectHistoryDate(dateStr) {
             currentViewDate = dateStr;
-            loadDateData(dateStr);
+            if (dateStr === getTodayStr()) {
+                loadData();
+            } else {
+                loadHistoryDateData(dateStr);
+            }
             closeCalendarModal();
             renderAll();
         }
@@ -623,7 +629,7 @@
             });
             document.getElementById('temp-report-modal').remove();
             renderAll();
-            alert("已成功更新回報狀態！");
+            alert("已成功更新回報狀態與歷史紀錄！");
         }
 
         // --- 學生管理 Modal ---
@@ -799,7 +805,7 @@
         }
 
         function resetAllAssignments() {
-            if (confirm("確定要將目前畫面的所有學生從外掃區移回待分配區嗎？")) {
+            if (confirm("確定要將所有學生從外掃區移回待分配區嗎？")) {
                 STUDENTS.forEach(s => {
                     s.zoneId = null;
                     s.isLeader = false;
@@ -815,13 +821,12 @@
                     students: STUDENTS,
                     zones: ZONES,
                     toolTags: TOOL_TAGS,
-                    currentDate: currentViewDate,
                     exportDate: new Date().toISOString()
                 };
                 const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dataToExport, null, 2));
                 const downloadAnchor = document.createElement('a');
                 downloadAnchor.setAttribute("href", dataStr);
-                downloadAnchor.setAttribute("download", `cleaning_system_backup_${currentViewDate}.json`);
+                downloadAnchor.setAttribute("download", `cleaning_system_permanent_backup.json`);
                 document.body.appendChild(downloadAnchor);
                 downloadAnchor.click();
                 downloadAnchor.remove();
@@ -839,7 +844,7 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (imported && imported.students && imported.zones) {
-                        if (confirm("確定要匯入此備份檔案嗎？現有的畫面設定將被覆蓋。")) {
+                        if (confirm("確定要匯入此備份檔案嗎？現有的排班設定將被覆蓋。")) {
                             STUDENTS = imported.students;
                             ZONES = imported.zones;
                             if (imported.toolTags) TOOL_TAGS = imported.toolTags;
