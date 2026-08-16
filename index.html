@@ -4,23 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>班級外掃區與工具管理系統</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; }
         body { -webkit-text-size-adjust: 100%; }
-        .dragging { opacity: 0.4; }
-        .drag-over { background-color: #eff6ff !important; border-color: #3b82f6 !important; border-style: dashed !important; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
+    <!-- 頂部導覽列 -->
     <header class="bg-indigo-900 text-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center gap-3">
                 <i class="fa-solid fa-broom text-2xl text-yellow-300"></i>
                 <h1 class="text-lg md:text-xl font-bold tracking-wider">班級外掃區與工具管理系統</h1>
             </div>
+            <!-- 功能按鈕列 -->
             <div class="flex flex-wrap items-center gap-2">
                 <button onclick="openAddZoneModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
                     <i class="fa-solid fa-plus"></i> 新增外掃區
@@ -42,38 +44,42 @@
         </div>
     </header>
 
+    <!-- 主要內容區 -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-4 gap-6">
         
+        <!-- 左側：待分配學生區 -->
         <aside class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col h-fit sticky top-20">
             <h2 class="font-bold text-slate-700 mb-2 flex items-center justify-between">
                 <span><i class="fa-solid fa-users text-indigo-600"></i> 待分配學生</span>
                 <span id="unassigned-count" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
             </h2>
-            <p class="text-xs text-slate-400 mb-3">請將座號拖曳至右側外掃區，或點擊學生進行工具配發。</p>
+            <p class="text-xs text-slate-400 mb-3">以下為尚未指派至外掃區的學生座號：</p>
             
-            <div id="unassigned-container" 
-                 ondragover="allowDrop(event)" 
-                 ondrop="dropToUnassigned(event)" 
-                 class="flex flex-col gap-2 min-h-[300px] max-h-[60vh] overflow-y-auto p-2 bg-slate-50 rounded-lg border border-dashed border-slate-300">
-                </div>
+            <div id="unassigned-container" class="flex flex-wrap gap-1.5 max-h-[50vh] overflow-y-auto p-2 bg-slate-50 rounded-lg border border-slate-200">
+                <!-- 動態生成待分配學生標籤 -->
+            </div>
         </aside>
 
+        <!-- 右側：外掃區卡片網格 -->
         <section class="lg:col-span-3 flex flex-col gap-6">
             <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200">
                 <div>
                     <h2 class="font-bold text-slate-800 text-lg">外掃區任務分配與工具點選</h2>
-                    <p class="text-xs text-slate-500">點擊學生姓名可開啟「工具配發與表現評估」視窗。</p>
+                    <p class="text-xs text-slate-500">直接透過下拉選單挑選學生座號，點擊學生卡片上的工具箱可進行工具配發與表現評估。</p>
                 </div>
                 <button onclick="resetAllAssignments()" class="text-xs text-rose-600 hover:text-rose-800 border border-rose-200 px-3 py-1 rounded-md hover:bg-rose-50 transition">
                     重設所有分配
                 </button>
             </div>
 
+            <!-- 外掃區列表容器 -->
             <div id="zones-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                </div>
+                <!-- 動態生成外掃區 -->
+            </div>
         </section>
     </main>
 
+    <!-- 視窗 Modal：學生工具配發與表現評估 -->
     <div id="student-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
@@ -95,7 +101,8 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">配發掃地工具 (可複選)：</label>
                     <div id="modal-tools-container" class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 bg-slate-50 border rounded-lg">
-                        </div>
+                        <!-- 動態工具核取方塊 -->
+                    </div>
                 </div>
             </div>
 
@@ -106,6 +113,7 @@
         </div>
     </div>
 
+    <!-- 視窗 Modal：新增/編輯外掃區 -->
     <div id="zone-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 id="zone-modal-title" class="font-bold text-lg text-slate-800 border-b pb-2">新增外掃區</h3>
@@ -125,6 +133,7 @@
         </div>
     </div>
 
+    <!-- 視窗 Modal：新增工具標籤 -->
     <div id="tool-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 class="font-bold text-lg text-slate-800 border-b pb-2">新增自訂工具標籤</h3>
@@ -139,6 +148,7 @@
         </div>
     </div>
 
+    <!-- 視窗 Modal：表現統計總表 -->
     <div id="stats-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-3">
@@ -157,7 +167,8 @@
                         </tr>
                     </thead>
                     <tbody id="stats-table-body">
-                        </tbody>
+                        <!-- 動態生成統計列 -->
+                    </tbody>
                 </table>
             </div>
             <div class="flex justify-end pt-2 border-t">
@@ -166,6 +177,7 @@
         </div>
     </div>
 
+    <!-- JavaScript 邏輯控制 -->
     <script>
         // 預設 30 位學生
         let STUDENTS = [];
@@ -238,39 +250,66 @@
             document.getElementById("unassigned-count").innerText = unassigned.length;
 
             if (unassigned.length === 0) {
-                container.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">所有學生皆已分配完畢！</div>`;
+                container.innerHTML = `<div class="w-full text-center text-xs text-slate-400 py-4">所有學生皆已分配完畢！</div>`;
                 return;
             }
 
             container.innerHTML = unassigned.map(s => `
-                <div draggable="true" ondragstart="drag(event, ${s.id})" 
-                     class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm flex justify-between items-center cursor-grab active:cursor-grabbing hover:border-indigo-400 transition">
-                    <span class="font-bold text-sm text-slate-700">${s.name}</span>
-                    <div class="flex items-center gap-1">
-                        ${getPerformanceBadge(s.performance)}
-                        <button onclick="openStudentModal(${s.id})" class="text-xs text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2 py-1 rounded">配置</button>
-                    </div>
-                </div>
+                <span class="bg-white border border-slate-200 text-slate-700 text-xs px-2 py-1 rounded shadow-xs font-bold">${s.name}</span>
             `).join("");
         }
 
         // 2. 渲染外掃區
         function renderZones() {
             const container = document.getElementById("zones-container");
-            // 排序
             ZONES.sort((a, b) => a.order - b.order);
+            const unassignedStudents = STUDENTS.filter(s => s.zoneId === null);
 
             container.innerHTML = ZONES.map((zone, index) => {
                 const zoneStudents = STUDENTS.filter(s => s.zoneId === zone.id);
-                // 確保該區負責人存在於該區內
                 if (zone.leaderId && !zoneStudents.some(s => s.id === zone.leaderId)) {
                     zone.leaderId = zoneStudents.length > 0 ? zoneStudents[0].id : null;
                 }
 
+                // 產生容量對應的空格列表
+                let slotsHtml = "";
+                for (let i = 0; i < zone.capacity; i++) {
+                    const assignedStudent = zoneStudents[i];
+                    if (assignedStudent) {
+                        // 該格子已有學生
+                        slotsHtml += `
+                            <div class="bg-white p-2 rounded border border-slate-200 shadow-xs flex flex-col justify-between gap-1">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-sm text-slate-800">${assignedStudent.name} ${zone.leaderId === assignedStudent.id ? '<span class="text-[10px] bg-indigo-600 text-white px-1 py-0.5 rounded ml-1">負責</span>' : ''}</span>
+                                    <div class="flex items-center gap-1">
+                                        ${getPerformanceBadge(assignedStudent.performance)}
+                                        <button onclick="openStudentModal(${assignedStudent.id})" class="text-xs text-indigo-600 hover:bg-indigo-50 p-1 rounded" title="工具配發"><i class="fa-solid fa-toolbox"></i></button>
+                                        <button onclick="removeFromZone(${assignedStudent.id})" class="text-xs text-slate-400 hover:text-rose-600 p-1" title="移除"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-1 mt-1">
+                                    ${assignedStudent.tools.length === 0 ? '<span class="text-[10px] text-slate-400 italic">未配發工具</span>' : assignedStudent.tools.map(t => `<span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded">${t}</span>`).join("")}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // 該格子為空，顯示下拉選單供選擇
+                        slotsHtml += `
+                            <div class="bg-slate-50 p-2 rounded border border-dashed border-slate-300 flex items-center justify-between">
+                                <span class="text-xs text-slate-400">空格 ${i+1}</span>
+                                <select onchange="assignStudentToZone('${zone.id}', this.value)" class="border rounded bg-white p-1 text-xs text-slate-700 focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">+ 選擇學生</option>
+                                    ${unassignedStudents.map(us => `<option value="${us.id}">${us.name}</option>`).join("")}
+                                </select>
+                            </div>
+                        `;
+                    }
+                }
+
                 return `
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between"
-                         ondragover="allowDrop(event)" ondrop="dropToZone(event, '${zone.id}')">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
                         <div>
+                            <!-- 標題與操作 -->
                             <div class="flex justify-between items-start gap-2 mb-3">
                                 <div>
                                     <h3 class="font-bold text-slate-800 text-base">${zone.name}</h3>
@@ -284,6 +323,7 @@
                                 </div>
                             </div>
 
+                            <!-- 負責人與快速回報捷徑 -->
                             <div class="bg-indigo-50/60 p-2.5 rounded-lg border border-indigo-100 mb-3 flex items-center justify-between text-xs">
                                 <div class="flex items-center gap-2">
                                     <span class="font-bold text-indigo-900"><i class="fa-solid fa-user-shield text-indigo-600"></i> 負責人：</span>
@@ -297,24 +337,9 @@
                                 </button>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 min-h-[90px] p-2 bg-slate-50 rounded-lg border border-dashed border-slate-200">
-                                ${zoneStudents.length === 0 ? `<div class="col-span-2 text-center text-xs text-slate-400 py-4 pointer-events-none">拖曳學生座號至此處</div>` : ''}
-                                ${zoneStudents.map(s => `
-                                    <div draggable="true" ondragstart="drag(event, ${s.id})" 
-                                         class="bg-white p-2 rounded border border-slate-200 shadow-xs flex flex-col justify-between gap-1 cursor-grab active:cursor-grabbing hover:border-indigo-400 transition">
-                                        <div class="flex justify-between items-center">
-                                            <span class="font-bold text-sm text-slate-800">${s.name} ${zone.leaderId === s.id ? '<span class="text-[10px] bg-indigo-600 text-white px-1 py-0.5 rounded ml-1">負責</span>' : ''}</span>
-                                            <div class="flex items-center gap-1">
-                                                ${getPerformanceBadge(s.performance)}
-                                                <button onclick="openStudentModal(${s.id})" class="text-xs text-indigo-600 hover:bg-indigo-50 p-1 rounded" title="工具配發"><i class="fa-solid fa-toolbox"></i></button>
-                                                <button onclick="removeFromZone(${s.id})" class="text-xs text-slate-400 hover:text-rose-600 p-1" title="移回待分配"><i class="fa-solid fa-xmark"></i></button>
-                                            </div>
-                                        </div>
-                                        <div class="flex flex-wrap gap-1 mt-1">
-                                            ${s.tools.length === 0 ? '<span class="text-[10px] text-slate-400 italic">未配發工具</span>' : s.tools.map(t => `<span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded">${t}</span>`).join("")}
-                                        </div>
-                                    </div>
-                                `).join("")}
+                            <!-- 學生列表容器 (空格網格) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                ${slotsHtml}
                             </div>
                         </div>
                     </div>
@@ -330,36 +355,18 @@
             return `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded font-bold">認真</span>`;
         }
 
-        // --- 拖曳功能 (Drag & Drop) ---
-        function drag(event, studentId) {
-            event.dataTransfer.setData("text/plain", studentId);
-        }
-
-        function allowDrop(event) {
-            event.preventDefault();
-        }
-
-        function dropToUnassigned(event) {
-            event.preventDefault();
-            const studentId = Number(event.dataTransfer.getData("text/plain"));
-            const student = STUDENTS.find(s => s.id === studentId);
-            if (student) {
-                student.zoneId = null;
-                student.isLeader = false;
-                renderAll();
-            }
-        }
-
-        function dropToZone(event, zoneId) {
-            event.preventDefault();
-            const studentId = Number(event.dataTransfer.getData("text/plain"));
+        // --- 下拉選單指派功能 ---
+        function assignStudentToZone(zoneId, studentIdStr) {
+            if (!studentIdStr) return;
+            const studentId = Number(studentIdStr);
             const student = STUDENTS.find(s => s.id === studentId);
             const zone = ZONES.find(z => z.id === zoneId);
             const zoneStudents = STUDENTS.filter(s => s.zoneId === zoneId);
 
             if (student && zone) {
-                if (zoneStudents.length >= zone.capacity && student.zoneId !== zoneId) {
+                if (zoneStudents.length >= zone.capacity) {
                     alert(`此區域（${zone.name}）已達到容量上限（${zone.capacity}人）！`);
+                    renderAll();
                     return;
                 }
                 student.zoneId = zoneId;
@@ -409,7 +416,6 @@
             });
             html += `</div>`;
 
-            // 動態彈出對話框
             const modalContainer = document.createElement('div');
             modalContainer.id = "temp-report-modal";
             modalContainer.className = "fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4";
@@ -435,7 +441,6 @@
                         const oldPerf = s.performance;
                         const newPerf = r.value;
                         if (oldPerf !== newPerf) {
-                            // 記錄累積次數
                             if (newPerf === "遲到") s.stats.遲到 = (s.stats.遲到 || 0) + 1;
                             if (newPerf === "未出現") s.stats.未出現 = (s.stats.未出現 || 0) + 1;
                             if (newPerf === "未認真") s.stats.未認真 = (s.stats.未認真 || 0) + 1;
@@ -684,4 +689,3 @@
     </script>
 </body>
 </html>
-
