@@ -22,7 +22,7 @@
                 <i class="fa-solid fa-broom text-2xl text-yellow-300"></i>
                 <div>
                     <h1 class="text-lg md:text-xl font-bold tracking-wider">班級外掃區與工具管理系統</h1>
-                    <p id="current-view-date-label" class="text-xs text-indigo-200">目前檢視：長期固定排班（今日即時狀態）</p>
+                    <p id="current-view-date-label" class="text-xs text-indigo-200">目前檢視：長期固定排班</p>
                 </div>
             </div>
             <!-- 功能按鈕列 -->
@@ -229,7 +229,8 @@
             return `${year}-${month}-${day}`;
         }
 
-        let currentViewDate = getTodayStr(); // 預設檢視今日即時排班
+        // 永遠強制預設為即時排班模式，不再自動鎖定到未來或錯誤日期
+        let currentViewDate = "PERMANENT"; 
 
         // 預設 30 位學生
         let STUDENTS = [];
@@ -274,7 +275,7 @@
             if (savedTools) TOOL_TAGS = JSON.parse(savedTools);
             if (savedZones) ZONES = JSON.parse(savedZones);
 
-            if (currentViewDate === getTodayStr()) {
+            if (currentViewDate === "PERMANENT") {
                 // 讀取長期的固定排班
                 const permanentData = localStorage.getItem("cleaning_permanent_assignment");
                 if (permanentData) {
@@ -315,7 +316,7 @@
             localStorage.setItem("cleaning_tools", JSON.stringify(TOOL_TAGS));
             localStorage.setItem("cleaning_zones", JSON.stringify(ZONES));
 
-            if (currentViewDate === getTodayStr()) {
+            if (currentViewDate === "PERMANENT") {
                 // 儲存長期固定排班
                 const permanentObj = { students: STUDENTS, zones: ZONES };
                 localStorage.setItem("cleaning_permanent_assignment", JSON.stringify(permanentObj));
@@ -341,10 +342,9 @@
         function renderHeaderLabel() {
             const label = document.getElementById("current-view-date-label");
             const backBtn = document.getElementById("back-to-today-btn");
-            const today = getTodayStr();
 
-            if (currentViewDate === today) {
-                label.innerText = `目前檢視：長期固定排班（今日即時狀態）`;
+            if (currentViewDate === "PERMANENT") {
+                label.innerText = `目前檢視：長期固定排班（即時狀態）`;
                 backBtn.classList.add("hidden");
             } else {
                 label.innerText = `⚠️ 歷史日曆檢視模式：${currentViewDate}`;
@@ -353,7 +353,7 @@
         }
 
         function backToToday() {
-            currentViewDate = getTodayStr();
+            currentViewDate = "PERMANENT";
             loadData();
             renderAll();
         }
@@ -505,12 +505,10 @@
                 
                 const hasRecord = localStorage.getItem(`cleaning_history_${dateStr}`) !== null;
                 const isSelected = dateStr === currentViewDate;
-                const isToday = dateStr === todayStr;
 
                 let btnClass = "bg-slate-50 hover:bg-slate-100 text-slate-700 border";
                 if (isSelected) btnClass = "bg-indigo-600 text-white font-bold border-indigo-600 shadow";
                 else if (hasRecord) btnClass = "bg-emerald-50 text-emerald-800 border-emerald-300 font-bold";
-                if (isToday && !isSelected) btnClass += " ring-2 ring-indigo-400";
 
                 html += `
                     <button onclick="selectHistoryDate('${dateStr}')" class="p-2 rounded-lg text-xs transition flex flex-col items-center justify-center h-12 ${btnClass}">
@@ -524,11 +522,7 @@
 
         function selectHistoryDate(dateStr) {
             currentViewDate = dateStr;
-            if (dateStr === getTodayStr()) {
-                loadData();
-            } else {
-                loadHistoryDateData(dateStr);
-            }
+            loadHistoryDateData(dateStr);
             closeCalendarModal();
             renderAll();
         }
@@ -629,7 +623,7 @@
             });
             document.getElementById('temp-report-modal').remove();
             renderAll();
-            alert("已成功更新回報狀態與歷史紀錄！");
+            alert("已成功更新回報狀態！");
         }
 
         // --- 學生管理 Modal ---
@@ -797,6 +791,7 @@
                     <td class="p-3 text-center text-orange-600 font-bold">${s.stats.未認真 || 0}</td>
                 </tr>
             `).join("");
+            document.getElementById("stats-modal").classList.add("hidden"); // 防止未開先關
             document.getElementById("stats-modal").classList.remove("hidden");
         }
 
