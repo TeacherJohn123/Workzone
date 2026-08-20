@@ -231,7 +231,7 @@
 
     <!-- JavaScript 邏輯控制 -->
     <script>
-        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec/exec";
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec/exec";
 
         let currentViewDate = "PERMANENT"; 
         let currentSession = "morning"; // "morning" 或 "afternoon"
@@ -378,7 +378,7 @@
         }
 
         async function syncToCloudBackground(dataObj) {
-            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec")) return;
+            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("你的Google網址代碼")) return;
             updateSyncStatus("正在同步至雲端...", "text-yellow-300");
             try {
                 await fetch(GAS_WEB_APP_URL, {
