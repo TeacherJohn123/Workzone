@@ -30,6 +30,9 @@
                 <button onclick="syncToCloud()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
                     <i class="fa-solid fa-cloud-arrow-up"></i> 手動同步雲端
                 </button>
+                <button onclick="openToolsSummaryModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
+                    <i class="fa-solid fa-clipboard-list"></i> 統計所需掃具
+                </button>
                 <button onclick="openCalendarModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
                     <i class="fa-solid fa-calendar-days"></i> 歷史日曆
                 </button>
@@ -99,6 +102,32 @@
             </div>
         </section>
     </main>
+
+    <!-- 視窗 Modal：掃具統計總表 -->
+    <div id="tools-summary-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 id="tools-summary-title" class="font-bold text-lg text-slate-800"><i class="fa-solid fa-clipboard-list text-teal-600"></i> 掃具需求總數統計</h3>
+                <button onclick="closeToolsSummaryModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto border rounded-lg">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead class="bg-slate-100 text-slate-700 sticky top-0">
+                        <tr>
+                            <th class="p-3 border-b">工具名稱</th>
+                            <th class="p-3 border-b text-center">總需求數量</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tools-summary-table-body">
+                        <!-- 動態生成工具統計 -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex justify-end pt-2 border-t">
+                <button onclick="closeToolsSummaryModal()" class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg">關閉</button>
+            </div>
+        </div>
+    </div>
 
     <!-- 視窗 Modal：打掃日曆與歷史紀錄 -->
     <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
@@ -231,7 +260,7 @@
 
     <!-- JavaScript 邏輯控制 -->
     <script>
-        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec/exec";
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec";
 
         let currentViewDate = "PERMANENT"; 
         let currentSession = "morning"; // "morning" 或 "afternoon"
@@ -242,14 +271,12 @@
             STUDENTS.push({
                 id: i,
                 name: `${i < 10 ? '0' + i : i}號`,
-                // 獨立儲存早晚時段的分配狀態
                 morning: { zoneId: null, isLeader: false, tools: [], performance: "認真" },
                 afternoon: { zoneId: null, isLeader: false, tools: [], performance: "認真" },
                 stats: { 認真: 0, 遲到: 0, 未出現: 0, 未認真: 0 } 
             });
         }
 
-        // 獨立儲存早晚時段的區域清單
         let ZONES_MORNING = [
             { id: "z_m1", name: "汽車停放區", capacity: 6, leaderId: null, order: 1 },
             { id: "z_m2", name: "華徑步道", capacity: 6, leaderId: null, order: 2 },
@@ -278,12 +305,10 @@
         let calendarYear = new Date().getFullYear();
         let calendarMonth = new Date().getMonth();
 
-        // 取得當前時段的區域陣列參考
         function getCurrentZones() {
             return currentSession === "morning" ? ZONES_MORNING : ZONES_AFTERNOON;
         }
 
-        // 時段切換
         function switchSession(session) {
             currentSession = session;
             const btnM = document.getElementById("btn-session-morning");
@@ -305,7 +330,6 @@
             renderAllLocal();
         }
 
-        // 初始化載入
         async function loadData() {
             updateSyncStatus("正在從雲端載入...", "text-yellow-300");
             try {
@@ -422,7 +446,6 @@
             renderZones();
         }
 
-        // 1. 渲染待分配學生（依據當前時段檢查 zoneId 是否為 null）
         function renderUnassigned() {
             const container = document.getElementById("unassigned-container");
             const unassigned = STUDENTS.filter(s => s[currentSession].zoneId === null);
@@ -438,7 +461,6 @@
             `).join("");
         }
 
-        // 2. 渲染外掃區 / 教室內掃區
         function renderZones() {
             const container = document.getElementById("zones-container");
             let zones = getCurrentZones();
@@ -447,8 +469,6 @@
 
             container.innerHTML = zones.map((zone, index) => {
                 const zoneStudents = STUDENTS.filter(s => s[currentSession].zoneId === zone.id);
-                
-                // 動態計算剩餘需求人數
                 const remainingNeeded = Math.max(0, zone.capacity - zoneStudents.length);
 
                 if (zone.leaderId && !zoneStudents.some(s => s.id === zone.leaderId)) {
@@ -498,7 +518,6 @@
                                         <span class="text-xs text-slate-500">| 已排：${zoneStudents.length}人</span>
                                     </div>
                                 </div>
-                                <!-- 顯眼的大字體剩餘需求人數顯示 -->
                                 <div class="flex flex-col items-center bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-lg">
                                     <span class="text-[10px] font-bold text-indigo-500 uppercase tracking-wider">還需</span>
                                     <span class="text-2xl font-black ${remainingNeeded === 0 ? 'text-emerald-600' : 'text-indigo-600'}">${remainingNeeded}</span>
@@ -539,6 +558,50 @@
             if (perf === "未出現") return `<span class="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.5 rounded font-bold">未到</span>`;
             if (perf === "未認真") return `<span class="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.5 rounded font-bold">未認真</span>`;
             return `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded font-bold">認真</span>`;
+        }
+
+        // --- 統計所需掃具總數功能 ---
+        function openToolsSummaryModal() {
+            const toolCounts = {};
+            TOOL_TAGS.forEach(t => toolCounts[t] = 0);
+
+            STUDENTS.forEach(s => {
+                const tools = s[currentSession].tools || [];
+                tools.forEach(t => {
+                    if (toolCounts[t] !== undefined) {
+                        toolCounts[t]++;
+                    } else {
+                        toolCounts[t] = 1;
+                    }
+                });
+            });
+
+            const tbody = document.getElementById("tools-summary-table-body");
+            const title = document.getElementById("tools-summary-title");
+            title.innerHTML = `<i class="fa-solid fa-clipboard-list text-teal-600"></i> 掃具需求總數統計 (${currentSession === 'morning' ? '早上時段' : '下午時段'})`;
+
+            let html = "";
+            let totalCount = 0;
+            for (const [tool, count] of Object.entries(toolCounts)) {
+                totalCount += count;
+                html += `
+                    <tr class="hover:bg-slate-50 border-b">
+                        <td class="p-3 font-bold text-slate-800">${tool}</td>
+                        <td class="p-3 text-center text-teal-700 font-black text-base">${count} 份</td>
+                    </tr>
+                `;
+            }
+
+            if (totalCount === 0) {
+                html = `<tr><td colspan="2" class="p-6 text-center text-slate-400 text-xs">目前本時段尚未配發任何工具給學生。</td></tr>`;
+            }
+
+            tbody.innerHTML = html;
+            document.getElementById("tools-summary-modal").classList.remove("hidden");
+        }
+
+        function closeToolsSummaryModal() {
+            document.getElementById("tools-summary-modal").classList.add("hidden");
         }
 
         // --- 歷史日曆功能 ---
@@ -618,11 +681,13 @@
             }
         }
 
+        // 當學生從掃區移走時，自動清除該時段的工具與負責人狀態
         function removeFromZone(studentId) {
             const student = STUDENTS.find(s => s.id === studentId);
             if (student) { 
                 student[currentSession].zoneId = null; 
                 student[currentSession].isLeader = false; 
+                student[currentSession].tools = []; // 自動移除工具
                 renderAll(); 
             }
         }
@@ -774,7 +839,13 @@
 
         function deleteZone(zoneId) {
             if (confirm("確定要刪除此區域嗎？")) {
-                STUDENTS.forEach(s => { if (s[currentSession].zoneId === zoneId) { s[currentSession].zoneId = null; s[currentSession].isLeader = false; } });
+                STUDENTS.forEach(s => { 
+                    if (s[currentSession].zoneId === zoneId) { 
+                        s[currentSession].zoneId = null; 
+                        s[currentSession].isLeader = false; 
+                        s[currentSession].tools = []; // 刪除區域時一併清除學生工具
+                    } 
+                });
                 if (currentSession === "morning") {
                     ZONES_MORNING = ZONES_MORNING.filter(z => z.id !== zoneId);
                 } else {
@@ -827,7 +898,11 @@
 
         function resetCurrentSessionAssignments() {
             if (confirm(`確定要清空【${currentSession === 'morning' ? '早上' : '下午'}時段】的所有排班嗎？`)) {
-                STUDENTS.forEach(s => { s[currentSession].zoneId = null; s[currentSession].isLeader = false; });
+                STUDENTS.forEach(s => { 
+                    s[currentSession].zoneId = null; 
+                    s[currentSession].isLeader = false; 
+                    s[currentSession].tools = []; // 清空時也一併清除工具
+                });
                 renderAll();
             }
         }
