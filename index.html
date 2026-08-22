@@ -39,8 +39,8 @@
                 <button onclick="openAddZoneModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
                     <i class="fa-solid fa-plus"></i> 新增區域
                 </button>
-                <button onclick="openAddToolModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
-                    <i class="fa-solid fa-tag"></i> 新增工具
+                <button onclick="openManageToolsModal()" class="bg-violet-600 hover:bg-violet-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
+                    <i class="fa-solid fa-screwdriver-wrench"></i> 管理工具
                 </button>
                 <button onclick="openStatsModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
                     <i class="fa-solid fa-chart-bar"></i> 表現統計
@@ -129,6 +129,31 @@
         </div>
     </div>
 
+    <!-- 視窗 Modal：管理與編輯工具標籤 -->
+    <div id="manage-tools-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-screwdriver-wrench text-violet-600"></i> 管理掃地工具標籤</h3>
+                <button onclick="closeManageToolsModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <!-- 新增工具區 -->
+            <div class="flex gap-2">
+                <input type="text" id="new-tool-input" class="flex-1 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-violet-500" placeholder="輸入新工具名稱...">
+                <button onclick="addNewTool()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2 rounded-lg transition whitespace-nowrap">新增</button>
+            </div>
+
+            <!--現有工具清單列表-->
+            <div class="flex-1 overflow-y-auto border rounded-lg p-2 space-y-2 bg-slate-50 max-h-60" id="manage-tools-list">
+                <!-- 動態生成 -->
+            </div>
+
+            <div class="flex justify-end pt-2 border-t">
+                <button onclick="closeManageToolsModal()" class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg">完成</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 視窗 Modal：打掃日曆與歷史紀錄 -->
     <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
@@ -210,21 +235,6 @@
             <div class="flex justify-end gap-2 pt-2">
                 <button onclick="closeZoneModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm rounded-lg">取消</button>
                 <button onclick="saveZoneModal()" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">確認儲存</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 視窗 Modal：新增工具標籤 -->
-    <div id="tool-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
-            <h3 class="font-bold text-lg text-slate-800 border-b pb-2">新增工具標籤</h3>
-            <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">工具名稱：</label>
-                <input type="text" id="new-tool-input" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500" placeholder="例如：長柄刷">
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeToolModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm rounded-lg">取消</button>
-                <button onclick="saveToolModal()" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">確認新增</button>
             </div>
         </div>
     </div>
@@ -560,6 +570,90 @@
             return `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded font-bold">認真</span>`;
         }
 
+        // --- 🛠️ 工具管理與編輯功能 ---
+        function openManageToolsModal() {
+            renderManageToolsList();
+            document.getElementById("manage-tools-modal").classList.remove("hidden");
+        }
+
+        function closeManageToolsModal() {
+            document.getElementById("manage-tools-modal").classList.add("hidden");
+            renderAll();
+        }
+
+        function renderManageToolsList() {
+            const listContainer = document.getElementById("manage-tools-list");
+            if (TOOL_TAGS.length === 0) {
+                listContainer.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">目前沒有任何工具標籤</div>`;
+                return;
+            }
+
+            listContainer.innerHTML = TOOL_TAGS.map((tool, index) => `
+                <div class="flex items-center justify-between bg-white p-2 rounded border border-slate-200">
+                    <input type="text" id="tool_name_${index}" value="${tool}" class="border rounded px-2 py-1 text-xs w-2/3 focus:ring-2 focus:ring-violet-500">
+                    <div class="flex gap-1">
+                        <button onclick="updateToolName(${index})" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-2 py-1 rounded">修改</button>
+                        <button onclick="deleteToolTag(${index})" class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-2 py-1 rounded"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function addNewTool() {
+            const input = document.getElementById("new-tool-input");
+            const val = input.value.trim();
+            if (!val) { alert("請輸入工具名稱！"); return; }
+            if (TOOL_TAGS.includes(val)) { alert("此工具名稱已存在！"); return; }
+            TOOL_TAGS.push(val);
+            input.value = "";
+            renderManageToolsList();
+            saveData();
+        }
+
+        function updateToolName(index) {
+            const input = document.getElementById(`tool_name_${index}`);
+            const newVal = input.value.trim();
+            if (!newVal) { alert("工具名稱不能為空白！"); return; }
+            
+            const oldVal = TOOL_TAGS[index];
+            if (TOOL_TAGS.includes(newVal) && newVal !== oldVal) {
+                alert("此工具名稱已存在！");
+                return;
+            }
+
+            TOOL_TAGS[index] = newVal;
+
+            // 同步更新所有學生身上已經被配發的該項工具名稱
+            STUDENTS.forEach(s => {
+                ["morning", "afternoon"].forEach(session => {
+                    if (s[session].tools.includes(oldVal)) {
+                        s[session].tools = s[session].tools.map(t => t === oldVal ? newVal : t);
+                    }
+                });
+            });
+
+            alert("工具名稱修改成功！");
+            renderManageToolsList();
+            saveData();
+        }
+
+        function deleteToolTag(index) {
+            const toolToRemove = TOOL_TAGS[index];
+            if (confirm(`確定要刪除工具「${toolToRemove}」嗎？所有學生身上的此項配發也會一併移除。`)) {
+                TOOL_TAGS.splice(index, 1);
+
+                // 從所有學生的工具清單中移除此工具
+                STUDENTS.forEach(s => {
+                    ["morning", "afternoon"].forEach(session => {
+                        s[session].tools = s[session].tools.filter(t => t !== toolToRemove);
+                    });
+                });
+
+                renderManageToolsList();
+                saveData();
+            }
+        }
+
         // --- 統計所需掃具總數功能 ---
         function openToolsSummaryModal() {
             const toolCounts = {};
@@ -681,13 +775,12 @@
             }
         }
 
-        // 當學生從掃區移走時，自動清除該時段的工具與負責人狀態
         function removeFromZone(studentId) {
             const student = STUDENTS.find(s => s.id === studentId);
             if (student) { 
                 student[currentSession].zoneId = null; 
                 student[currentSession].isLeader = false; 
-                student[currentSession].tools = []; // 自動移除工具
+                student[currentSession].tools = []; 
                 renderAll(); 
             }
         }
@@ -843,7 +936,7 @@
                     if (s[currentSession].zoneId === zoneId) { 
                         s[currentSession].zoneId = null; 
                         s[currentSession].isLeader = false; 
-                        s[currentSession].tools = []; // 刪除區域時一併清除學生工具
+                        s[currentSession].tools = []; 
                     } 
                 });
                 if (currentSession === "morning") {
@@ -868,18 +961,6 @@
             renderAll();
         }
 
-        function openAddToolModal() { document.getElementById("new-tool-input").value = ""; document.getElementById("tool-modal").classList.remove("hidden"); }
-        function closeToolModal() { document.getElementById("tool-modal").classList.add("hidden"); }
-        function saveToolModal() {
-            const toolName = document.getElementById("new-tool-input").value.trim();
-            if (!toolName) { alert("請輸入工具名稱！"); return; }
-            if (TOOL_TAGS.includes(toolName)) { alert("此工具已存在！"); return; }
-            TOOL_TAGS.push(toolName);
-            closeToolModal();
-            renderAll();
-            alert("成功新增工具！");
-        }
-
         function openStatsModal() {
             const tbody = document.getElementById("stats-table-body");
             tbody.innerHTML = STUDENTS.map(s => `
@@ -901,7 +982,7 @@
                 STUDENTS.forEach(s => { 
                     s[currentSession].zoneId = null; 
                     s[currentSession].isLeader = false; 
-                    s[currentSession].tools = []; // 清空時也一併清除工具
+                    s[currentSession].tools = []; 
                 });
                 renderAll();
             }
@@ -909,5 +990,3 @@
     </script>
 </body>
 </html>
-
-
