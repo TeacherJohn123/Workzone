@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>班級掃地工作分配系統（雲端雙時段版）</title>
-    <!-- Tailwind CSS -->
+    <title>班級掃地工作分配系統 v2.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; }
         body { -webkit-text-size-adjust: 100%; }
+        button, select, input { touch-action: manipulation; }
+        .history-mode { background: #fff7ed; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
@@ -25,268 +25,243 @@
                     <p id="sync-status-label" class="text-xs text-indigo-200">雲端同步狀態：就緒</p>
                 </div>
             </div>
-            <!-- 功能按鈕列 -->
             <div class="flex flex-wrap items-center gap-2">
-                <button onclick="syncToCloud()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
-                    <i class="fa-solid fa-cloud-arrow-up"></i> 手動同步雲端
+                <button onclick="syncCurrentToCloud()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 py-2 rounded-lg shadow">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 同步雲端
                 </button>
-                <button onclick="openToolsSummaryModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
-                    <i class="fa-solid fa-clipboard-list"></i> 統計所需掃具
+                <button onclick="openToolsSummaryModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs px-3 py-2 rounded-lg shadow">
+                    <i class="fa-solid fa-clipboard-list"></i> 掃具統計
                 </button>
-                <button onclick="openCalendarModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
+                <button onclick="openCalendarModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-2 rounded-lg shadow">
                     <i class="fa-solid fa-calendar-days"></i> 歷史日曆
                 </button>
-                <button onclick="openAddZoneModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
+                <button onclick="returnToCurrent()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg shadow">
+                    <i class="fa-solid fa-house"></i> 目前排班
+                </button>
+                <button onclick="openAddZoneModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-2 rounded-lg shadow">
                     <i class="fa-solid fa-plus"></i> 新增區域
                 </button>
-                <button onclick="openManageToolsModal()" class="bg-violet-600 hover:bg-violet-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
+                <button onclick="openManageToolsModal()" class="bg-violet-600 hover:bg-violet-700 text-white text-xs px-3 py-2 rounded-lg shadow">
                     <i class="fa-solid fa-screwdriver-wrench"></i> 管理工具
                 </button>
-                <button onclick="openStatsModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm px-3 py-2 rounded-lg shadow flex items-center gap-1 transition">
+                <button onclick="openStatsModal()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-2 rounded-lg shadow">
                     <i class="fa-solid fa-chart-bar"></i> 表現統計
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- 時段切換橫幅 -->
+    <!-- 歷史模式提示列 -->
+    <div id="history-banner" class="hidden bg-orange-500 text-white px-4 py-2 text-center text-sm font-bold">
+        ⚠️ 目前正在檢視歷史紀錄：<span id="history-date-label"></span>
+        <button onclick="returnToCurrent()" class="ml-3 bg-white text-orange-600 px-3 py-1 rounded-lg text-xs">
+            返回目前排班
+        </button>
+    </div>
+
+    <!-- 時段切換列 -->
     <div class="bg-indigo-800 text-white shadow-inner py-3 px-4">
         <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center gap-2">
                 <span class="text-xs text-indigo-200 font-bold">目前打掃時段：</span>
                 <div class="inline-flex rounded-lg p-1 bg-indigo-950 border border-indigo-700">
-                    <button id="btn-session-morning" onclick="switchSession('morning')" class="px-4 py-1.5 rounded-md text-xs md:text-sm font-bold transition bg-indigo-600 text-white shadow">
-                        ☀️ 早上時段（外掃區）
+                    <button id="btn-session-morning" onclick="switchSession('morning')" class="px-4 py-1.5 rounded-md text-xs font-bold bg-indigo-600 text-white shadow">
+                        ☀️ 早上外掃
                     </button>
-                    <button id="btn-session-afternoon" onclick="switchSession('afternoon')" class="px-4 py-1.5 rounded-md text-xs md:text-sm font-bold transition text-indigo-300 hover:text-white">
-                        🌙 下午時段（教室內掃）
+                    <button id="btn-session-afternoon" onclick="switchSession('afternoon')" class="px-4 py-1.5 rounded-md text-xs font-bold text-indigo-300">
+                        🌙 下午內掃
                     </button>
                 </div>
             </div>
-            <div class="text-xs text-indigo-200" id="session-desc-label">
-                正在編排：早上外掃區工作分配與工具設定
+            <div id="session-desc-label" class="text-xs text-indigo-200">
+                正在編排：早上外掃區
             </div>
         </div>
     </div>
 
-    <!-- 主要內容區 -->
+    <!-- 主體分配畫面 -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-4 gap-6">
-        
-        <!-- 左側：待分配學生區 -->
-        <aside class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col h-fit sticky top-28">
-            <h2 class="font-bold text-slate-700 mb-2 flex items-center justify-between">
+        <!-- 待分配學生 -->
+        <aside class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-4 h-fit lg:sticky lg:top-28">
+            <h2 class="font-bold text-slate-700 mb-2 flex justify-between">
                 <span><i class="fa-solid fa-users text-indigo-600"></i> 待分配學生</span>
                 <span id="unassigned-count" class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full">0</span>
             </h2>
-            <p class="text-xs text-slate-400 mb-3">尚未指派至本時段區域的學生座號：</p>
-            
-            <div id="unassigned-container" class="flex flex-wrap gap-1.5 max-h-[50vh] overflow-y-auto p-2 bg-slate-50 rounded-lg border border-slate-200">
-                <!-- 動態生成 -->
-            </div>
+            <p class="text-xs text-slate-400 mb-3">尚未指派至本時段區域：</p>
+            <div id="unassigned-container" class="flex flex-wrap gap-1.5 max-h-[50vh] overflow-y-auto p-2 bg-slate-50 rounded-lg border"></div>
         </aside>
 
-        <!-- 右側：掃地區塊卡片網格 -->
+        <!-- 各打掃區域清單 -->
         <section class="lg:col-span-3 flex flex-col gap-6">
-            <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm border">
                 <div>
-                    <h2 id="section-title" class="font-bold text-slate-800 text-lg">早上外掃區任務分配與工具點選</h2>
-                    <p class="text-xs text-slate-500">選擇學生座號排入空格，需求人數將會自動即時遞減。</p>
+                    <h2 id="section-title" class="font-bold text-slate-800 text-lg">早上外掃區任務分配</h2>
+                    <p class="text-xs text-slate-500">選擇學生排入工作區域。</p>
                 </div>
-                <button onclick="resetCurrentSessionAssignments()" class="text-xs text-rose-600 hover:text-rose-800 border border-rose-200 px-3 py-1 rounded-md hover:bg-rose-50 transition">
+                <button onclick="resetCurrentSessionAssignments()" class="edit-only text-xs text-rose-600 border border-rose-200 px-3 py-1 rounded-md">
                     清空本時段排班
                 </button>
             </div>
-
-            <div id="zones-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- 動態生成 -->
-            </div>
+            <div id="zones-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
         </section>
     </main>
 
-    <!-- 視窗 Modal：掃具統計總表 -->
-    <div id="tools-summary-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+    <!-- Modal：工具需求統計 -->
+    <div id="tools-summary-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 id="tools-summary-title" class="font-bold text-lg text-slate-800"><i class="fa-solid fa-clipboard-list text-teal-600"></i> 掃具需求總數統計</h3>
-                <button onclick="closeToolsSummaryModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex justify-between border-b pb-3">
+                <h3 id="tools-summary-title" class="font-bold text-lg">掃具需求統計</h3>
+                <button onclick="closeToolsSummaryModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="flex-1 overflow-y-auto border rounded-lg">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead class="bg-slate-100 text-slate-700 sticky top-0">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-100">
                         <tr>
-                            <th class="p-3 border-b">工具名稱</th>
-                            <th class="p-3 border-b text-center">總需求數量</th>
+                            <th class="p-3">工具</th>
+                            <th class="p-3 text-center">需求</th>
                         </tr>
                     </thead>
-                    <tbody id="tools-summary-table-body">
-                        <!-- 動態生成工具統計 -->
-                    </tbody>
+                    <tbody id="tools-summary-table-body"></tbody>
                 </table>
             </div>
-            <div class="flex justify-end pt-2 border-t">
-                <button onclick="closeToolsSummaryModal()" class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg">關閉</button>
-            </div>
+            <button onclick="closeToolsSummaryModal()" class="px-4 py-2 bg-slate-700 text-white rounded-lg">關閉</button>
         </div>
     </div>
 
-    <!-- 視窗 Modal：管理與編輯工具標籤 -->
-    <div id="manage-tools-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-screwdriver-wrench text-violet-600"></i> 管理掃地工具標籤</h3>
-                <button onclick="closeManageToolsModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+    <!-- Modal：管理掃具清單 -->
+    <div id="manage-tools-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between border-b pb-3">
+                <h3 class="font-bold"><i class="fa-solid fa-screwdriver-wrench text-violet-600"></i> 管理掃具</h3>
+                <button onclick="closeManageToolsModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            
-            <!-- 新增工具區 -->
             <div class="flex gap-2">
-                <input type="text" id="new-tool-input" class="flex-1 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-violet-500" placeholder="輸入新工具名稱...">
-                <button onclick="addNewTool()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2 rounded-lg transition whitespace-nowrap">新增</button>
+                <input id="new-tool-input" class="flex-1 border rounded-lg p-2 text-sm" placeholder="新增工具" />
+                <button onclick="addNewTool()" class="bg-violet-600 text-white px-4 rounded-lg">新增</button>
             </div>
-
-            <!--現有工具清單列表-->
-            <div class="flex-1 overflow-y-auto border rounded-lg p-2 space-y-2 bg-slate-50 max-h-60" id="manage-tools-list">
-                <!-- 動態生成 -->
-            </div>
-
-            <div class="flex justify-end pt-2 border-t">
-                <button onclick="closeManageToolsModal()" class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg">完成</button>
-            </div>
+            <div id="manage-tools-list" class="max-h-64 overflow-y-auto space-y-2 bg-slate-50 p-2 border rounded-lg"></div>
+            <button onclick="closeManageToolsModal()" class="w-full bg-slate-700 text-white py-2 rounded-lg">完成</button>
         </div>
     </div>
 
-    <!-- 視窗 Modal：打掃日曆與歷史紀錄 -->
-    <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+    <!-- Modal：歷史紀錄日曆 -->
+    <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-calendar-days text-indigo-600"></i> 打掃歷史日曆紀錄</h3>
-                <button onclick="closeCalendarModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex justify-between border-b pb-3">
+                <h3 class="font-bold"><i class="fa-solid fa-calendar-days text-indigo-600"></i> 歷史日曆</h3>
+                <button onclick="closeCalendarModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            
-            <div class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <button onclick="changeCalendarMonth(-1)" class="p-2 bg-slate-100 rounded hover:bg-slate-200 text-xs font-bold"><i class="fa-solid fa-chevron-left"></i> 上個月</button>
-                    <h4 id="calendar-month-title" class="font-bold text-slate-700 text-base">2026年 8月</h4>
-                    <button onclick="changeCalendarMonth(1)" class="p-2 bg-slate-100 rounded hover:bg-slate-200 text-xs font-bold">下個月 <i class="fa-solid fa-chevron-right"></i></button>
-                </div>
-
-                <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 border-b pb-2">
-                    <span class="text-rose-500">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="text-rose-500">六</span>
-                </div>
-
-                <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center text-sm">
-                    <!-- 動態產生 -->
-                </div>
+            <div class="flex justify-between items-center">
+                <button onclick="changeCalendarMonth(-1)" class="p-2 bg-slate-100 rounded">◀</button>
+                <h4 id="calendar-month-title" class="font-bold"></h4>
+                <button onclick="changeCalendarMonth(1)" class="p-2 bg-slate-100 rounded">▶</button>
             </div>
-
-            <div class="flex justify-between items-center pt-3 border-t text-xs text-slate-500">
-                <span id="calendar-mode-tip">💡 目前檢視即時排班狀態</span>
-                <button onclick="closeCalendarModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">關閉</button>
+            <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400">
+                <span class="text-rose-500">日</span>
+                <span>一</span>
+                <span>二</span>
+                <span>三</span>
+                <span>四</span>
+                <span>五</span>
+                <span class="text-rose-500">六</span>
             </div>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+            <div class="text-xs text-slate-500 border-t pt-3">💡 綠色日期代表有雲端歷史紀錄。</div>
+            <button onclick="closeCalendarModal()" class="w-full bg-slate-700 text-white py-2 rounded-lg">關閉</button>
         </div>
     </div>
 
-    <!-- 視窗 Modal：學生工具配發與表現評估 -->
-    <div id="student-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+    <!-- Modal：學生個人工具與表現設定 -->
+    <div id="student-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 id="modal-student-title" class="font-bold text-lg text-slate-800">學生管理</h3>
-                <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex justify-between border-b pb-3">
+                <h3 id="modal-student-title" class="font-bold">學生管理</h3>
+                <button onclick="closeStudentModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">工作表現狀態：</label>
-                    <select id="modal-performance-select" class="w-full border rounded-lg p-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
-                        <option value="認真">🟢 認真 (正常)</option>
-                        <option value="遲到">🟡 遲到</option>
-                        <option value="未出現">🔴 未出現</option>
-                        <option value="未認真">🟠 態度未認真</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">配發掃地工具 (可複選)：</label>
-                    <div id="modal-tools-container" class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 bg-slate-50 border rounded-lg">
-                        <!-- 動態工具 -->
-                    </div>
-                </div>
+            <div>
+                <label class="text-xs font-bold">工作表現</label>
+                <select id="modal-performance-select" class="w-full border rounded-lg p-2 mt-1">
+                    <option value="認真">🟢 認真</option>
+                    <option value="遲到">🟡 遲到</option>
+                    <option value="未出現">🔴 未出現</option>
+                    <option value="未認真">🟠 未認真</option>
+                </select>
             </div>
-
-            <div class="flex justify-end gap-2 pt-3 border-t">
-                <button onclick="closeStudentModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm rounded-lg hover:bg-slate-200">取消</button>
-                <button onclick="saveStudentModal()" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700">儲存設定</button>
+            <div>
+                <label class="text-xs font-bold">配發工具</label>
+                <div id="modal-tools-container" class="grid grid-cols-2 gap-2 mt-1 max-h-40 overflow-y-auto p-2 bg-slate-50 border rounded-lg"></div>
+            </div>
+            <div class="flex justify-end gap-2 border-t pt-3">
+                <button onclick="closeStudentModal()" class="px-4 py-2 bg-slate-100 rounded-lg">取消</button>
+                <button onclick="saveStudentModal()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">儲存</button>
             </div>
         </div>
     </div>
 
-    <!-- 視窗 Modal：新增/編輯區域 -->
-    <div id="zone-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+    <!-- Modal：新增/編輯區域 -->
+    <div id="zone-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
-            <h3 id="zone-modal-title" class="font-bold text-lg text-slate-800 border-b pb-2">新增掃地區域</h3>
+            <h3 id="zone-modal-title" class="font-bold border-b pb-2">新增掃地區域</h3>
             <input type="hidden" id="zone-edit-id">
-            <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">區域名稱：</label>
-                <input type="text" id="zone-name-input" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500" placeholder="例如：講臺與黑板">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">需求人數（容量）：</label>
-                <input type="number" id="zone-capacity-input" value="6" min="1" max="15" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500">
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeZoneModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm rounded-lg">取消</button>
-                <button onclick="saveZoneModal()" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">確認儲存</button>
+            <input id="zone-name-input" class="w-full border rounded-lg p-2" placeholder="區域名稱">
+            <input id="zone-capacity-input" type="number" min="1" max="30" value="6" class="w-full border rounded-lg p-2">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeZoneModal()" class="px-4 py-2 bg-slate-100 rounded-lg">取消</button>
+                <button onclick="saveZoneModal()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">儲存</button>
             </div>
         </div>
     </div>
 
-    <!-- 視窗 Modal：表現統計總表 -->
-    <div id="stats-modal" class="fixed inset-0 bg-slate-900/50 hidden z-50 flex items-center justify-center p-4">
+    <!-- Modal：全班表現統計總表 -->
+    <div id="stats-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-chart-bar text-amber-600"></i> 全班掃地工作表現與統計總表</h3>
-                <button onclick="closeStatsModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex justify-between border-b pb-3">
+                <h3 class="font-bold"><i class="fa-solid fa-chart-bar text-amber-600"></i> 全班表現統計</h3>
+                <button onclick="closeStatsModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="flex-1 overflow-y-auto border rounded-lg">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead class="bg-slate-100 text-slate-700 sticky top-0">
+            <div class="overflow-y-auto border rounded-lg">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-100 sticky top-0">
                         <tr>
-                            <th class="p-3 border-b">座號姓名</th>
-                            <th class="p-3 border-b text-center">🟢 認真</th>
-                            <th class="p-3 border-b text-center text-amber-600">🟡 遲到</th>
-                            <th class="p-3 border-b text-center text-rose-600">🔴 未出現</th>
-                            <th class="p-3 border-b text-center">🟠 未認真</th>
+                            <th class="p-3">學生</th>
+                            <th class="p-3">🟢</th>
+                            <th class="p-3">🟡</th>
+                            <th class="p-3">🔴</th>
+                            <th class="p-3">🟠</th>
                         </tr>
                     </thead>
-                    <tbody id="stats-table-body">
-                        <!-- 動態生成 -->
-                    </tbody>
+                    <tbody id="stats-table-body"></tbody>
                 </table>
             </div>
-            <div class="flex justify-end pt-2 border-t">
-                <button onclick="closeStatsModal()" class="px-4 py-2 bg-slate-700 text-white text-sm rounded-lg">關閉</button>
-            </div>
+            <button onclick="closeStatsModal()" class="bg-slate-700 text-white py-2 rounded-lg">關閉</button>
         </div>
     </div>
 
-    <!-- JavaScript 邏輯控制 -->
     <script>
+        /*************************************************
+         * 前端邏輯與狀態管理
+         *************************************************/
         const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec";
 
-        let currentViewDate = "PERMANENT"; 
-        let currentSession = "morning"; // "morning" 或 "afternoon"
+        let currentSession = "morning";
+        let currentViewDate = "PERMANENT";
+        let calendarYear = new Date().getFullYear();
+        let calendarMonth = new Date().getMonth();
+        let cloudHistoryDates = [];
+        let currentEditingStudentId = null;
 
-        // 30位學生
+        // 初始化學生清單 (1~30號)
         let STUDENTS = [];
         for (let i = 1; i <= 30; i++) {
             STUDENTS.push({
                 id: i,
-                name: `${i < 10 ? '0' + i : i}號`,
-                morning: { zoneId: null, isLeader: false, tools: [], performance: "認真" },
-                afternoon: { zoneId: null, isLeader: false, tools: [], performance: "認真" },
-                stats: { 認真: 0, 遲到: 0, 未出現: 0, 未認真: 0 } 
+                name: String(i).padStart(2, "0") + "號",
+                morning: { zoneId: null, tools: [], performance: "認真" },
+                afternoon: { zoneId: null, tools: [], performance: "認真" }
             });
         }
 
+        // 預設區域設定
         let ZONES_MORNING = [
             { id: "z_m1", name: "汽車停放區", capacity: 6, leaderId: null, order: 1 },
             { id: "z_m2", name: "華徑步道", capacity: 6, leaderId: null, order: 2 },
@@ -307,561 +282,437 @@
             { id: "z_a5", name: "垃圾與資源回收區", capacity: 4, leaderId: null, order: 5 }
         ];
 
-        let TOOL_TAGS = [
-            "竹掃把", "塑膠掃把", "畚斗", "夾子", "橘水桶", "大垃圾桶", "拖把", "抹布"
-        ];
+        let TOOL_TAGS = ["竹掃把", "塑膠掃把", "畚斗", "夾子", "橘水桶", "大垃圾桶", "拖把", "抹布"];
 
-        let currentEditingStudentId = null;
-        let calendarYear = new Date().getFullYear();
-        let calendarMonth = new Date().getMonth();
-
+        // 輔助函式
         function getCurrentZones() {
             return currentSession === "morning" ? ZONES_MORNING : ZONES_AFTERNOON;
         }
 
-        function switchSession(session) {
-            currentSession = session;
-            const btnM = document.getElementById("btn-session-morning");
-            const btnA = document.getElementById("btn-session-afternoon");
-            const desc = document.getElementById("session-desc-label");
-            const title = document.getElementById("section-title");
-
-            if (session === "morning") {
-                btnM.className = "px-4 py-1.5 rounded-md text-xs md:text-sm font-bold transition bg-indigo-600 text-white shadow";
-                btnA.className = "px-4 py-1.5 rounded-md text-xs md:text-sm font-bold transition text-indigo-300 hover:text-white";
-                desc.innerText = "正在編排：早上外掃區工作分配與工具設定";
-                title.innerText = "早上外掃區任務分配與工具點選";
-            } else {
-                btnA.className = "px-4 py-1.5 rounded-md text-xs md:text-sm font-bold transition bg-indigo-600 text-white shadow";
-                btnM.className = "px-4 py-1.5 rounded-md text-xs md:text-sm font-bold transition text-indigo-300 hover:text-white";
-                desc.innerText = "正在編排：下午教室內掃區工作分配與工具設定";
-                title.innerText = "下午教室內掃區任務分配與工具點選";
-            }
-            renderAllLocal();
+        function isHistoryMode() {
+            return currentViewDate !== "PERMANENT";
         }
 
-        async function loadData() {
-            updateSyncStatus("正在從雲端載入...", "text-yellow-300");
-            try {
-                if (GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes("你的Google網址代碼")) {
-                    const response = await fetch(GAS_WEB_APP_URL);
-                    const cloudData = await response.json();
-                    if (cloudData && cloudData.students) {
-                        STUDENTS = cloudData.students;
-                        if (cloudData.zonesMorning) ZONES_MORNING = cloudData.zonesMorning;
-                        if (cloudData.zonesAfternoon) ZONES_AFTERNOON = cloudData.zonesAfternoon;
-                        if (cloudData.toolTags) TOOL_TAGS = cloudData.toolTags;
-                        updateSyncStatus("已與 Google 雲端同步", "text-emerald-300");
-                        renderAllLocal();
-                        return;
-                    }
-                }
-            } catch (e) {
-                console.log("從雲端載入失敗，改用本機備份：", e);
-            }
-
-            loadLocalStorageData();
-            updateSyncStatus("使用本機端資料", "text-sky-300");
-            renderAllLocal();
+        function updateSyncStatus(text, color = "text-indigo-200") {
+            const el = document.getElementById("sync-status-label");
+            el.className = "text-xs " + color;
+            el.innerText = "雲端同步狀態：" + text;
         }
 
-        function loadLocalStorageData() {
-            const savedTools = localStorage.getItem("cleaning_tools");
-            const savedZM = localStorage.getItem("cleaning_zones_morning");
-            const savedZA = localStorage.getItem("cleaning_zones_afternoon");
-            if (savedTools) TOOL_TAGS = JSON.parse(savedTools);
-            if (savedZM) ZONES_MORNING = JSON.parse(savedZM);
-            if (savedZA) ZONES_AFTERNOON = JSON.parse(savedZA);
-
-            if (currentViewDate === "PERMANENT") {
-                const permanentData = localStorage.getItem("cleaning_permanent_assignment_v2");
-                if (permanentData) {
-                    const parsed = JSON.parse(permanentData);
-                    STUDENTS = parsed.students;
-                    if (parsed.zonesMorning) ZONES_MORNING = parsed.zonesMorning;
-                    if (parsed.zonesAfternoon) ZONES_AFTERNOON = parsed.zonesAfternoon;
-                }
-            } else {
-                loadHistoryDateData(currentViewDate);
-            }
+        function getTodayString() {
+            const d = new Date();
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
         }
 
-        function loadHistoryDateData(dateStr) {
-            const historyData = localStorage.getItem(`cleaning_history_${dateStr}`);
-            if (historyData) {
-                const parsed = JSON.parse(historyData);
-                STUDENTS = parsed.students;
-                if (parsed.zonesMorning) ZONES_MORNING = parsed.zonesMorning;
-                if (parsed.zonesAfternoon) ZONES_AFTERNOON = parsed.zonesAfternoon;
-            }
-        }
-
-        function saveData() {
-            localStorage.setItem("cleaning_tools", JSON.stringify(TOOL_TAGS));
-            localStorage.setItem("cleaning_zones_morning", JSON.stringify(ZONES_MORNING));
-            localStorage.setItem("cleaning_zones_afternoon", JSON.stringify(ZONES_AFTERNOON));
-
-            const payload = { students: STUDENTS, zonesMorning: ZONES_MORNING, zonesAfternoon: ZONES_AFTERNOON, toolTags: TOOL_TAGS };
-
-            if (currentViewDate === "PERMANENT") {
-                localStorage.setItem("cleaning_permanent_assignment_v2", JSON.stringify(payload));
-                syncToCloudBackground(payload);
-            } else {
-                localStorage.setItem(`cleaning_history_${currentViewDate}`, JSON.stringify(payload));
-            }
-        }
-
-        async function syncToCloudBackground(dataObj) {
-            if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("你的Google網址代碼")) return;
-            updateSyncStatus("正在同步至雲端...", "text-yellow-300");
-            try {
-                await fetch(GAS_WEB_APP_URL, {
-                    method: "POST",
-                    mode: "no-cors",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(dataObj)
-                });
-                updateSyncStatus("雲端同步完成", "text-emerald-300");
-            } catch (e) {
-                updateSyncStatus("雲端同步失敗（本機已儲存）", "text-rose-300");
-            }
-        }
-
-        function syncToCloud() {
-            const payload = { students: STUDENTS, zonesMorning: ZONES_MORNING, zonesAfternoon: ZONES_AFTERNOON, toolTags: TOOL_TAGS };
-            syncToCloudBackground(payload);
-            alert("已手動觸發雲端同步！");
-        }
-
-        function updateSyncStatus(text, colorClass) {
-            const label = document.getElementById("sync-status-label");
-            if (label) {
-                label.className = `text-xs ${colorClass}`;
-                label.innerText = `雲端同步狀態：${text}`;
-            }
-        }
-
-        document.addEventListener("DOMContentLoaded", () => {
-            loadData();
+        // 初始化
+        document.addEventListener("DOMContentLoaded", async function() {
+            loadLocalBackup();
+            renderAll();
+            await loadCurrentFromCloud();
+            await loadHistoryDatesFromCloud();
+            renderCalendarGrid();
         });
 
+        // 本機備份
+        function saveLocalBackup() {
+            localStorage.setItem("cleaning_current_v2", JSON.stringify(buildPayload()));
+        }
+
+        function loadLocalBackup() {
+            try {
+                const data = localStorage.getItem("cleaning_current_v2");
+                if (!data) return;
+                applyPayload(JSON.parse(data));
+            } catch (error) {
+                console.log("本機資料讀取失敗", error);
+            }
+        }
+
+        // Payload 封裝與解析
+        function buildPayload() {
+            return {
+                students: STUDENTS,
+                zonesMorning: ZONES_MORNING,
+                zonesAfternoon: ZONES_AFTERNOON,
+                toolTags: TOOL_TAGS
+            };
+        }
+
+        function applyPayload(data) {
+            if (!data) return;
+            if (Array.isArray(data.students)) STUDENTS = normalizeStudents(data.students);
+            if (Array.isArray(data.zonesMorning)) ZONES_MORNING = data.zonesMorning;
+            if (Array.isArray(data.zonesAfternoon)) ZONES_AFTERNOON = data.zonesAfternoon;
+            if (Array.isArray(data.toolTags)) TOOL_TAGS = data.toolTags;
+        }
+
+        function normalizeStudents(students) {
+            return students.map(function(s, index) {
+                if (!s.morning) s.morning = { zoneId: null, tools: [], performance: "認真" };
+                if (!s.afternoon) s.afternoon = { zoneId: null, tools: [], performance: "認真" };
+                if (!Array.isArray(s.morning.tools)) s.morning.tools = [];
+                if (!Array.isArray(s.afternoon.tools)) s.afternoon.tools = [];
+                s.id = Number(s.id || index + 1);
+                s.name = s.name || String(s.id).padStart(2, "0") + "號";
+                return s;
+            });
+        }
+
+        // 雲端同步功能
+        async function loadCurrentFromCloud() {
+            if (!GAS_WEB_APP_URL) return;
+            try {
+                updateSyncStatus("正在載入雲端資料...", "text-yellow-300");
+                const response = await fetch(GAS_WEB_APP_URL, { method: "GET" });
+                const result = await response.json();
+                if (result.success && result.hasData && result.data) {
+                    applyPayload(result.data);
+                    saveLocalBackup();
+                    renderAll();
+                    updateSyncStatus("已與 Google Sheets 同步", "text-emerald-300");
+                } else {
+                    updateSyncStatus("雲端目前沒有資料", "text-sky-300");
+                }
+            } catch (error) {
+                console.error(error);
+                updateSyncStatus("雲端讀取失敗，使用本機資料", "text-rose-300");
+            }
+        }
+
+        async function syncCurrentToCloud() {
+            if (isHistoryMode()) {
+                alert("目前是歷史紀錄唯讀模式，請先回到目前排班。");
+                return;
+            }
+            await saveCurrentToCloud();
+        }
+
+        async function saveCurrentToCloud() {
+            saveLocalBackup();
+            if (!GAS_WEB_APP_URL) {
+                updateSyncStatus("僅儲存於本機", "text-sky-300");
+                return;
+            }
+            updateSyncStatus("正在同步...", "text-yellow-300");
+            try {
+                const response = await fetch(GAS_WEB_APP_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "saveCurrent", payload: buildPayload() })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    updateSyncStatus("雲端同步成功", "text-emerald-300");
+                } else {
+                    throw new Error(result.message || "同步失敗");
+                }
+            } catch (error) {
+                console.error(error);
+                updateSyncStatus("同步失敗，本機資料已保存", "text-rose-300");
+                alert("Google Sheets 同步失敗。\n\n本機資料仍已保存。\n\n" + error.message);
+            }
+        }
+
+        async function saveTodayHistory() {
+            if (isHistoryMode()) return;
+            const date = getTodayString();
+            if (!GAS_WEB_APP_URL) {
+                localStorage.setItem("cleaning_history_" + date, JSON.stringify(buildPayload()));
+                return;
+            }
+            try {
+                const response = await fetch(GAS_WEB_APP_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "saveHistory", date: date, payload: buildPayload() })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    cloudHistoryDates = cloudHistoryDates.filter(d => d !== date);
+                    cloudHistoryDates.push(date);
+                    renderCalendarGrid();
+                }
+            } catch (error) {
+                console.error("歷史紀錄儲存失敗", error);
+                localStorage.setItem("cleaning_history_" + date, JSON.stringify(buildPayload()));
+            }
+        }
+
+        async function saveData() {
+            if (isHistoryMode()) return;
+            saveLocalBackup();
+            await saveTodayHistory();
+        }
+
+        // 時段切換
+        function switchSession(session) {
+            currentSession = session;
+            const m = document.getElementById("btn-session-morning");
+            const a = document.getElementById("btn-session-afternoon");
+            const title = document.getElementById("section-title");
+            const desc = document.getElementById("session-desc-label");
+
+            if (session === "morning") {
+                m.className = "px-4 py-1.5 rounded-md text-xs font-bold bg-indigo-600 text-white shadow";
+                a.className = "px-4 py-1.5 rounded-md text-xs font-bold text-indigo-300";
+                title.innerText = "早上外掃區任務分配";
+                desc.innerText = "正在編排：早上外掃區";
+            } else {
+                a.className = "px-4 py-1.5 rounded-md text-xs font-bold bg-indigo-600 text-white shadow";
+                m.className = "px-4 py-1.5 rounded-md text-xs font-bold text-indigo-300";
+                title.innerText = "下午教室內掃區任務分配";
+                desc.innerText = "正在編排：下午教室內掃區";
+            }
+            renderAll();
+        }
+
+        // 渲染主畫面
         function renderAll() {
             renderUnassigned();
             renderZones();
-            saveData();
-        }
-
-        function renderAllLocal() {
-            renderUnassigned();
-            renderZones();
+            updateEditMode();
         }
 
         function renderUnassigned() {
             const container = document.getElementById("unassigned-container");
-            const unassigned = STUDENTS.filter(s => s[currentSession].zoneId === null);
-            document.getElementById("unassigned-count").innerText = unassigned.length;
+            const list = STUDENTS.filter(s => s[currentSession].zoneId === null);
+            document.getElementById("unassigned-count").innerText = list.length;
 
-            if (unassigned.length === 0) {
-                container.innerHTML = `<div class="w-full text-center text-xs text-slate-400 py-4">本時段所有學生皆已分配完畢！</div>`;
+            if (!list.length) {
+                container.innerHTML = `<div class="w-full text-center text-xs text-emerald-600 py-4 font-bold">🎉 本時段所有學生皆已分配！</div>`;
                 return;
             }
-
-            container.innerHTML = unassigned.map(s => `
-                <span class="bg-white border border-slate-200 text-slate-700 text-xs px-2 py-1 rounded shadow-xs font-bold">${s.name}</span>
+            container.innerHTML = list.map(s => `
+                <span class="bg-white border border-slate-200 text-slate-700 text-xs px-2 py-1 rounded shadow font-bold">
+                    ${s.name}
+                </span>
             `).join("");
         }
 
         function renderZones() {
             const container = document.getElementById("zones-container");
-            let zones = getCurrentZones();
-            zones.sort((a, b) => a.order - b.order);
-            const unassignedStudents = STUDENTS.filter(s => s[currentSession].zoneId === null);
+            const zones = getCurrentZones().slice().sort((a, b) => a.order - b.order);
+            const available = STUDENTS.filter(s => s[currentSession].zoneId === null);
 
-            container.innerHTML = zones.map((zone, index) => {
+            container.innerHTML = zones.map(function(zone) {
                 const zoneStudents = STUDENTS.filter(s => s[currentSession].zoneId === zone.id);
-                const remainingNeeded = Math.max(0, zone.capacity - zoneStudents.length);
+                const remaining = Math.max(0, zone.capacity - zoneStudents.length);
+                let slots = "";
 
-                if (zone.leaderId && !zoneStudents.some(s => s.id === zone.leaderId)) {
-                    zone.leaderId = zoneStudents.length > 0 ? zoneStudents[0].id : null;
-                }
-
-                let slotsHtml = "";
                 for (let i = 0; i < zone.capacity; i++) {
-                    const assignedStudent = zoneStudents[i];
-                    if (assignedStudent) {
-                        slotsHtml += `
-                            <div class="bg-white p-2 rounded border border-slate-200 shadow-xs flex flex-col justify-between gap-1">
+                    const student = zoneStudents[i];
+                    if (student) {
+                        slots += `
+                            <div class="bg-white p-2 rounded border border-slate-200 shadow-sm">
                                 <div class="flex justify-between items-center">
-                                    <span class="font-bold text-sm text-slate-800">${assignedStudent.name} ${zone.leaderId === assignedStudent.id ? '<span class="text-[10px] bg-indigo-600 text-white px-1 py-0.5 rounded ml-1">負責</span>' : ''}</span>
-                                    <div class="flex items-center gap-1">
-                                        ${getPerformanceBadge(assignedStudent[currentSession].performance)}
-                                        <button onclick="openStudentModal(${assignedStudent.id})" class="text-xs text-indigo-600 hover:bg-indigo-50 p-1 rounded" title="工具配發"><i class="fa-solid fa-toolbox"></i></button>
-                                        <button onclick="removeFromZone(${assignedStudent.id})" class="text-xs text-slate-400 hover:text-rose-600 p-1" title="移除"><i class="fa-solid fa-xmark"></i></button>
+                                    <span class="font-bold text-sm">
+                                        ${student.name}
+                                        ${zone.leaderId === student.id ? `<span class="text-[10px] bg-indigo-600 text-white px-1 rounded">負責</span>` : ""}
+                                    </span>
+                                    <div class="flex gap-1 items-center">
+                                        ${getPerformanceBadge(student[currentSession].performance)}
+                                        <button ${isHistoryMode() ? "disabled" : ""} onclick="openStudentModal(${student.id})" class="text-indigo-600 p-1">🧰</button>
+                                        <button ${isHistoryMode() ? "disabled" : ""} onclick="removeFromZone(${student.id})" class="text-slate-400 hover:text-rose-600 p-1">✕</button>
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap gap-1 mt-1">
-                                    ${assignedStudent[currentSession].tools.length === 0 ? '<span class="text-[10px] text-slate-400 italic">未配發工具</span>' : assignedStudent[currentSession].tools.map(t => `<span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded">${t}</span>`).join("")}
+                                    ${student[currentSession].tools.length 
+                                        ? student[currentSession].tools.map(t => `<span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded">${t}</span>`).join("")
+                                        : `<span class="text-[10px] text-slate-400">未配發工具</span>`
+                                    }
                                 </div>
                             </div>
                         `;
                     } else {
-                        slotsHtml += `
-                            <div class="bg-slate-50 p-2 rounded border border-dashed border-slate-300 flex items-center justify-between">
-                                <span class="text-xs text-slate-400">空格 ${i+1}</span>
-                                <select onchange="assignStudentToZone('${zone.id}', this.value)" class="border rounded bg-white p-1 text-xs text-slate-700 focus:ring-2 focus:ring-indigo-500">
-                                    <option value="">+ 選擇學生</option>
-                                    ${unassignedStudents.map(us => `<option value="${us.id}">${us.name}</option>`).join("")}
-                                </select>
+                        slots += `
+                            <div class="bg-slate-50 p-2 rounded border border-dashed border-slate-300">
+                                ${isHistoryMode() 
+                                    ? `<span class="text-xs text-slate-400">空格 ${i + 1}</span>`
+                                    : `<select onchange="assignStudentToZone('${zone.id}', this.value)" class="w-full border rounded bg-white p-1 text-xs">
+                                        <option value="">+ 選擇學生</option>
+                                        ${available.map(s => `<option value="${s.id}">${s.name}</option>`).join("")}
+                                       </select>`
+                                }
                             </div>
                         `;
                     }
                 }
 
                 return `
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
-                        <div>
-                            <div class="flex justify-between items-start gap-2 mb-3">
-                                <div>
-                                    <h3 class="font-bold text-slate-800 text-base">${zone.name}</h3>
-                                    <div class="flex items-center gap-2 mt-1">
-                                        <span class="text-xs text-slate-500">設定需求：${zone.capacity}人</span>
-                                        <span class="text-xs text-slate-500">| 已排：${zoneStudents.length}人</span>
-                                    </div>
-                                </div>
-                                <div class="flex flex-col items-center bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-lg">
-                                    <span class="text-[10px] font-bold text-indigo-500 uppercase tracking-wider">還需</span>
-                                    <span class="text-2xl font-black ${remainingNeeded === 0 ? 'text-emerald-600' : 'text-indigo-600'}">${remainingNeeded}</span>
-                                </div>
+                    <div class="bg-white rounded-xl shadow-sm border p-5">
+                        <div class="flex justify-between items-start gap-2 mb-3">
+                            <div>
+                                <h3 class="font-bold text-base">${zone.name}</h3>
+                                <div class="text-xs text-slate-500 mt-1">需求 ${zone.capacity} 人 | 已排 ${zoneStudents.length} 人</div>
                             </div>
+                            <div class="bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-lg text-center">
+                                <div class="text-[10px] text-indigo-500 font-bold">還需</div>
+                                <div class="text-2xl font-black ${remaining === 0 ? "text-emerald-600" : "text-indigo-600"}">${remaining}</div>
+                            </div>
+                        </div>
 
-                            <div class="flex justify-end items-center gap-1 mb-3">
-                                <button onclick="moveZone('${zone.id}', 'up')" ${index === 0 ? 'disabled class="opacity-30 cursor-not-allowed"' : ''} class="text-xs text-slate-500 p-1 hover:bg-slate-100 rounded"><i class="fa-solid fa-arrow-up"></i></button>
-                                <button onclick="moveZone('${zone.id}', 'down')" ${index === zones.length - 1 ? 'disabled class="opacity-30 cursor-not-allowed"' : ''} class="text-xs text-slate-500 p-1 hover:bg-slate-100 rounded"><i class="fa-solid fa-arrow-down"></i></button>
-                                <button onclick="openEditZoneModal('${zone.id}')" class="text-xs text-indigo-600 p-1 hover:bg-indigo-50 rounded" title="編輯區域"><i class="fa-solid fa-pen"></i></button>
-                                <button onclick="deleteZone('${zone.id}')" class="text-xs text-rose-600 p-1 hover:bg-rose-50 rounded" title="刪除區域"><i class="fa-solid fa-trash"></i></button>
-                            </div>
+                        <div class="flex justify-end gap-1 mb-3 edit-only">
+                            <button onclick="moveZone('${zone.id}','up')" class="p-1 text-slate-500">↑</button>
+                            <button onclick="moveZone('${zone.id}','down')" class="p-1 text-slate-500">↓</button>
+                            <button onclick="openEditZoneModal('${zone.id}')" class="p-1 text-indigo-600">✏️</button>
+                            <button onclick="deleteZone('${zone.id}')" class="p-1 text-rose-600">🗑️</button>
+                        </div>
 
-                            <div class="bg-indigo-50/60 p-2.5 rounded-lg border border-indigo-100 mb-3 flex items-center justify-between text-xs">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-indigo-900"><i class="fa-solid fa-user-shield text-indigo-600"></i> 負責人：</span>
-                                    <select onchange="setZoneLeader('${zone.id}', this.value)" class="border rounded bg-white p-1 text-xs">
-                                        <option value="">請指定負責人</option>
-                                        ${zoneStudents.map(s => `<option value="${s.id}" ${zone.leaderId === s.id ? 'selected' : ''}>${s.name}</option>`).join("")}
-                                    </select>
-                                </div>
-                                <button onclick="openReportModal('${zone.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-1 rounded shadow text-[11px] flex items-center gap-1 transition">
-                                    <span class="text-yellow-300">📢</span> 回報未到
-                                </button>
+                        <div class="bg-indigo-50 p-2 rounded-lg mb-3 text-xs flex justify-between items-center">
+                            <div>
+                                <span class="font-bold text-indigo-900">👑 負責人：</span>
+                                <select ${isHistoryMode() ? "disabled" : ""} onchange="setZoneLeader('${zone.id}', this.value)" class="border rounded bg-white p-1">
+                                    <option value="">請指定</option>
+                                    ${zoneStudents.map(s => `
+                                        <option value="${s.id}" ${Number(zone.leaderId) === Number(s.id) ? "selected" : ""}>
+                                            ${s.name}
+                                        </option>
+                                    `).join("")}
+                                </select>
                             </div>
+                            <button ${isHistoryMode() ? "disabled" : ""} onclick="openReportModal('${zone.id}')" class="bg-indigo-600 text-white px-2 py-1 rounded text-[11px]">
+                                📢 回報
+                            </button>
+                        </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                ${slotsHtml}
-                            </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${slots}
                         </div>
                     </div>
                 `;
             }).join("");
         }
 
+        function updateEditMode() {
+            document.querySelectorAll(".edit-only").forEach(el => {
+                el.style.display = isHistoryMode() ? "none" : "";
+            });
+            document.body.classList.toggle("history-mode", isHistoryMode());
+            const banner = document.getElementById("history-banner");
+            if (isHistoryMode()) {
+                banner.classList.remove("hidden");
+                document.getElementById("history-date-label").innerText = currentViewDate;
+            } else {
+                banner.classList.add("hidden");
+            }
+        }
+
         function getPerformanceBadge(perf) {
-            if (perf === "遲到") return `<span class="bg-amber-100 text-amber-700 text-[10px] px-1.5 py-0.5 rounded font-bold">遲到</span>`;
-            if (perf === "未出現") return `<span class="bg-rose-100 text-rose-700 text-[10px] px-1.5 py-0.5 rounded font-bold">未到</span>`;
-            if (perf === "未認真") return `<span class="bg-orange-100 text-orange-700 text-[10px] px-1.5 py-0.5 rounded font-bold">未認真</span>`;
-            return `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-1.5 py-0.5 rounded font-bold">認真</span>`;
+            const map = {
+                "認真": "bg-emerald-100 text-emerald-700",
+                "遲到": "bg-amber-100 text-amber-700",
+                "未出現": "bg-rose-100 text-rose-700",
+                "未認真": "bg-orange-100 text-orange-700"
+            };
+            return `<span class="${map[perf] || map['認真']} text-[10px] px-1.5 py-0.5 rounded font-bold">${perf}</span>`;
         }
 
-        // --- 🛠️ 工具管理與編輯功能 ---
-        function openManageToolsModal() {
-            renderManageToolsList();
-            document.getElementById("manage-tools-modal").classList.remove("hidden");
-        }
+        // 學生排班互動
+        async function assignStudentToZone(zoneId, studentId) {
+            if (isHistoryMode() || !studentId) return;
+            const student = STUDENTS.find(s => Number(s.id) === Number(studentId));
+            const zone = getCurrentZones().find(z => z.id === zoneId);
+            if (!student || !zone) return;
 
-        function closeManageToolsModal() {
-            document.getElementById("manage-tools-modal").classList.add("hidden");
-            renderAll();
-        }
-
-        function renderManageToolsList() {
-            const listContainer = document.getElementById("manage-tools-list");
-            if (TOOL_TAGS.length === 0) {
-                listContainer.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">目前沒有任何工具標籤</div>`;
-                return;
-            }
-
-            listContainer.innerHTML = TOOL_TAGS.map((tool, index) => `
-                <div class="flex items-center justify-between bg-white p-2 rounded border border-slate-200">
-                    <input type="text" id="tool_name_${index}" value="${tool}" class="border rounded px-2 py-1 text-xs w-2/3 focus:ring-2 focus:ring-violet-500">
-                    <div class="flex gap-1">
-                        <button onclick="updateToolName(${index})" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-2 py-1 rounded">修改</button>
-                        <button onclick="deleteToolTag(${index})" class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-2 py-1 rounded"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                </div>
-            `).join("");
-        }
-
-        function addNewTool() {
-            const input = document.getElementById("new-tool-input");
-            const val = input.value.trim();
-            if (!val) { alert("請輸入工具名稱！"); return; }
-            if (TOOL_TAGS.includes(val)) { alert("此工具名稱已存在！"); return; }
-            TOOL_TAGS.push(val);
-            input.value = "";
-            renderManageToolsList();
-            saveData();
-        }
-
-        function updateToolName(index) {
-            const input = document.getElementById(`tool_name_${index}`);
-            const newVal = input.value.trim();
-            if (!newVal) { alert("工具名稱不能為空白！"); return; }
-            
-            const oldVal = TOOL_TAGS[index];
-            if (TOOL_TAGS.includes(newVal) && newVal !== oldVal) {
-                alert("此工具名稱已存在！");
-                return;
-            }
-
-            TOOL_TAGS[index] = newVal;
-
-            // 同步更新所有學生身上已經被配發的該項工具名稱
-            STUDENTS.forEach(s => {
-                ["morning", "afternoon"].forEach(session => {
-                    if (s[session].tools.includes(oldVal)) {
-                        s[session].tools = s[session].tools.map(t => t === oldVal ? newVal : t);
-                    }
-                });
-            });
-
-            alert("工具名稱修改成功！");
-            renderManageToolsList();
-            saveData();
-        }
-
-        function deleteToolTag(index) {
-            const toolToRemove = TOOL_TAGS[index];
-            if (confirm(`確定要刪除工具「${toolToRemove}」嗎？所有學生身上的此項配發也會一併移除。`)) {
-                TOOL_TAGS.splice(index, 1);
-
-                // 從所有學生的工具清單中移除此工具
-                STUDENTS.forEach(s => {
-                    ["morning", "afternoon"].forEach(session => {
-                        s[session].tools = s[session].tools.filter(t => t !== toolToRemove);
-                    });
-                });
-
-                renderManageToolsList();
-                saveData();
-            }
-        }
-
-        // --- 統計所需掃具總數功能 ---
-        function openToolsSummaryModal() {
-            const toolCounts = {};
-            TOOL_TAGS.forEach(t => toolCounts[t] = 0);
-
-            STUDENTS.forEach(s => {
-                const tools = s[currentSession].tools || [];
-                tools.forEach(t => {
-                    if (toolCounts[t] !== undefined) {
-                        toolCounts[t]++;
-                    } else {
-                        toolCounts[t] = 1;
-                    }
-                });
-            });
-
-            const tbody = document.getElementById("tools-summary-table-body");
-            const title = document.getElementById("tools-summary-title");
-            title.innerHTML = `<i class="fa-solid fa-clipboard-list text-teal-600"></i> 掃具需求總數統計 (${currentSession === 'morning' ? '早上時段' : '下午時段'})`;
-
-            let html = "";
-            let totalCount = 0;
-            for (const [tool, count] of Object.entries(toolCounts)) {
-                totalCount += count;
-                html += `
-                    <tr class="hover:bg-slate-50 border-b">
-                        <td class="p-3 font-bold text-slate-800">${tool}</td>
-                        <td class="p-3 text-center text-teal-700 font-black text-base">${count} 份</td>
-                    </tr>
-                `;
-            }
-
-            if (totalCount === 0) {
-                html = `<tr><td colspan="2" class="p-6 text-center text-slate-400 text-xs">目前本時段尚未配發任何工具給學生。</td></tr>`;
-            }
-
-            tbody.innerHTML = html;
-            document.getElementById("tools-summary-modal").classList.remove("hidden");
-        }
-
-        function closeToolsSummaryModal() {
-            document.getElementById("tools-summary-modal").classList.add("hidden");
-        }
-
-        // --- 歷史日曆功能 ---
-        function openCalendarModal() {
-            renderCalendarGrid();
-            document.getElementById("calendar-modal").classList.remove("hidden");
-        }
-
-        function closeCalendarModal() {
-            document.getElementById("calendar-modal").classList.add("hidden");
-        }
-
-        function changeCalendarMonth(direction) {
-            calendarMonth += direction;
-            if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
-            else if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
-            renderCalendarGrid();
-        }
-
-        function renderCalendarGrid() {
-            document.getElementById("calendar-month-title").innerText = `${calendarYear}年 ${calendarMonth + 1}月`;
-            const grid = document.getElementById("calendar-grid");
-
-            const firstDayIndex = new Date(calendarYear, calendarMonth, 1).getDay();
-            const totalDays = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-
-            let html = "";
-            for (let i = 0; i < firstDayIndex; i++) { html += `<div></div>`; }
-
-            for (let day = 1; day <= totalDays; day++) {
-                const mStr = String(calendarMonth + 1).padStart(2, '0');
-                const dStr = String(day).padStart(2, '0');
-                const dateStr = `${calendarYear}-${mStr}-${dStr}`;
-                
-                const hasRecord = localStorage.getItem(`cleaning_history_${dateStr}`) !== null;
-                const isSelected = dateStr === currentViewDate;
-
-                let btnClass = "bg-slate-50 hover:bg-slate-100 text-slate-700 border";
-                if (isSelected) btnClass = "bg-indigo-600 text-white font-bold border-indigo-600 shadow";
-                else if (hasRecord) btnClass = "bg-emerald-50 text-emerald-800 border-emerald-300 font-bold";
-
-                html += `
-                    <button onclick="selectHistoryDate('${dateStr}')" class="p-2 rounded-lg text-xs transition flex flex-col items-center justify-center h-12 ${btnClass}">
-                        <span>${day}</span>
-                        ${hasRecord ? '<span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mt-1"></span>' : ''}
-                    </button>
-                `;
-            }
-            grid.innerHTML = html;
-        }
-
-        function selectHistoryDate(dateStr) {
-            currentViewDate = dateStr;
-            document.getElementById("calendar-mode-tip").innerText = `⚠️ 目前檢視歷史快照：${dateStr}`;
-            loadHistoryDateData(dateStr);
-            closeCalendarModal();
-            renderAllLocal();
-        }
-
-        // --- 操作函式 ---
-        function assignStudentToZone(zoneId, studentIdStr) {
-            if (!studentIdStr) return;
-            const studentId = Number(studentIdStr);
-            const student = STUDENTS.find(s => s.id === studentId);
-            let zones = getCurrentZones();
-            const zone = zones.find(z => z.id === zoneId);
-            const zoneStudents = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
-
-            if (student && zone) {
-                if (zoneStudents.length >= zone.capacity) {
-                    alert(`此區域已達到需求人數上限！`);
-                    renderAll();
-                    return;
-                }
-                student[currentSession].zoneId = zoneId;
+            const count = STUDENTS.filter(s => s[currentSession].zoneId === zoneId).length;
+            if (count >= zone.capacity) {
+                alert("此區域已達到需求人數上限！");
                 renderAll();
+                return;
             }
+
+            student[currentSession].zoneId = zoneId;
+            renderAll();
+            await saveData();
         }
 
-        function removeFromZone(studentId) {
-            const student = STUDENTS.find(s => s.id === studentId);
-            if (student) { 
-                student[currentSession].zoneId = null; 
-                student[currentSession].isLeader = false; 
-                student[currentSession].tools = []; 
-                renderAll(); 
-            }
+        async function removeFromZone(studentId) {
+            if (isHistoryMode()) return;
+            const student = STUDENTS.find(s => Number(s.id) === Number(studentId));
+            if (!student) return;
+
+            student[currentSession].zoneId = null;
+            student[currentSession].tools = [];
+            renderAll();
+            await saveData();
         }
 
-        function setZoneLeader(zoneId, leaderId) {
-            let zones = getCurrentZones();
-            const zone = zones.find(z => z.id === zoneId);
-            if (zone) { zone.leaderId = leaderId ? Number(leaderId) : null; renderAll(); }
+        async function setZoneLeader(zoneId, leaderId) {
+            if (isHistoryMode()) return;
+            const zone = getCurrentZones().find(z => z.id === zoneId);
+            if (!zone) return;
+
+            zone.leaderId = leaderId ? Number(leaderId) : null;
+            renderAll();
+            await saveData();
         }
 
+        // 回報對話框
         function openReportModal(zoneId) {
-            let zones = getCurrentZones();
-            const zone = zones.find(z => z.id === zoneId);
-            const zoneStudents = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
-            if (zoneStudents.length === 0) { alert("此區域目前沒有分配學生！"); return; }
+            if (isHistoryMode()) return;
+            const zone = getCurrentZones().find(z => z.id === zoneId);
+            const students = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
+            if (!students.length) {
+                alert("此區域目前沒有學生。");
+                return;
+            }
 
-            let html = `<div class="space-y-3"><p class="text-xs text-slate-500">回報未到或遲到學生：</p>`;
-            zoneStudents.forEach(s => {
-                html += `
-                    <div class="flex items-center justify-between p-2 bg-slate-50 rounded border">
-                        <span class="font-bold text-sm">${s.name}</span>
-                        <div class="flex gap-2">
-                            <label class="text-xs flex items-center gap-1 cursor-pointer text-amber-600"><input type="radio" name="report_${s.id}" value="遲到" ${s[currentSession].performance==='遲到'?'checked':''}> 遲到</label>
-                            <label class="text-xs flex items-center gap-1 cursor-pointer text-rose-600"><input type="radio" name="report_${s.id}" value="未出現" ${s[currentSession].performance==='未出現'?'checked':''}> 未出現</label>
-                            <label class="text-xs flex items-center gap-1 cursor-pointer text-emerald-600"><input type="radio" name="report_${s.id}" value="認真" ${s[currentSession].performance==='認真'?'checked':''}> 正常</label>
-                        </div>
-                    </div>
-                `;
-            });
-            html += `</div>`;
-
-            const modalContainer = document.createElement('div');
-            modalContainer.id = "temp-report-modal";
-            modalContainer.className = "fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4";
-            modalContainer.innerHTML = `
+            const modal = document.createElement("div");
+            modal.id = "temp-report-modal";
+            modal.className = "fixed inset-0 bg-slate-900/50 z-[200] flex items-center justify-center p-4";
+            modal.innerHTML = `
                 <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-                    <h3 class="font-bold text-lg text-slate-800 border-b pb-2">📢 區段回報：${zone.name}</h3>
-                    ${html}
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button onclick="document.getElementById('temp-report-modal').remove()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm rounded-lg">取消</button>
-                        <button onclick="submitReport('${zoneId}')" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">送出回報</button>
+                    <h3 class="font-bold text-lg border-b pb-2">📢 ${zone.name} 工作回報</h3>
+                    <div class="space-y-2">
+                        ${students.map(s => `
+                            <div class="flex justify-between items-center p-2 bg-slate-50 rounded border">
+                                <span class="font-bold">${s.name}</span>
+                                <select id="report_${s.id}" class="border rounded p-1 text-xs">
+                                    <option value="認真" ${s[currentSession].performance === "認真" ? "selected" : ""}>🟢 認真</option>
+                                    <option value="遲到" ${s[currentSession].performance === "遲到" ? "selected" : ""}>🟡 遲到</option>
+                                    <option value="未出現" ${s[currentSession].performance === "未出現" ? "selected" : ""}>🔴 未出現</option>
+                                    <option value="未認真" ${s[currentSession].performance === "未認真" ? "selected" : ""}>🟠 未認真</option>
+                                </select>
+                            </div>
+                        `).join("")}
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="document.getElementById('temp-report-modal').remove()" class="px-4 py-2 bg-slate-100 rounded-lg">取消</button>
+                        <button onclick="submitReport('${zoneId}')" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">儲存回報</button>
                     </div>
                 </div>
             `;
-            document.body.appendChild(modalContainer);
+            document.body.appendChild(modal);
         }
 
-        function submitReport(zoneId) {
-            const zoneStudents = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
-            zoneStudents.forEach(s => {
-                const radios = document.querySelectorAll(`input[name="report_${s.id}"]`);
-                radios.forEach(r => {
-                    if (r.checked) {
-                        const oldPerf = s[currentSession].performance;
-                        const newPerf = r.value;
-                        if (oldPerf !== newPerf) {
-                            if (newPerf === "遲到") s.stats.遲到 = (s.stats.遲到 || 0) + 1;
-                            if (newPerf === "未出現") s.stats.未出現 = (s.stats.未出現 || 0) + 1;
-                            if (newPerf === "未認真") s.stats.未認真 = (s.stats.未認真 || 0) + 1;
-                            if (newPerf === "認真") s.stats.認真 = (s.stats.認真 || 0) + 1;
-                            s[currentSession].performance = newPerf;
-                        }
-                    }
-                });
+        async function submitReport(zoneId) {
+            if (isHistoryMode()) return;
+            const students = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
+            students.forEach(s => {
+                const select = document.getElementById("report_" + s.id);
+                if (select) s[currentSession].performance = select.value;
             });
-            document.getElementById('temp-report-modal').remove();
+            document.getElementById("temp-report-modal").remove();
             renderAll();
-            alert("已成功更新回報狀態！");
+            await saveData();
+            alert("工作表現已儲存！");
         }
 
+        // 學生工具/表現 Modal
         function openStudentModal(studentId) {
-            currentEditingStudentId = studentId;
-            const student = STUDENTS.find(s => s.id === studentId);
-            document.getElementById("modal-student-title").innerText = `學生管理：${student.name} (${currentSession === 'morning' ? '早上時段' : '下午時段'})`;
+            if (isHistoryMode()) return;
+            currentEditingStudentId = Number(studentId);
+            const student = STUDENTS.find(s => Number(s.id) === Number(studentId));
+            if (!student) return;
+
+            document.getElementById("modal-student-title").innerText = `學生管理：${student.name}（${currentSession === "morning" ? "早上" : "下午"}）`;
             document.getElementById("modal-performance-select").value = student[currentSession].performance;
 
-            const toolsContainer = document.getElementById("modal-tools-container");
-            toolsContainer.innerHTML = TOOL_TAGS.map(t => `
-                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer bg-white p-1.5 rounded border">
-                    <input type="checkbox" value="${t}" ${student[currentSession].tools.includes(t) ? 'checked' : ''} class="rounded text-indigo-600">
-                    ${t}
+            const container = document.getElementById("modal-tools-container");
+            container.innerHTML = TOOL_TAGS.map(tool => `
+                <label class="flex items-center gap-2 text-xs bg-white p-2 rounded border">
+                    <input type="checkbox" value="${tool}" ${student[currentSession].tools.includes(tool) ? "checked" : ""}>
+                    ${tool}
                 </label>
             `).join("");
 
@@ -873,37 +724,149 @@
             currentEditingStudentId = null;
         }
 
-        function saveStudentModal() {
-            if (!currentEditingStudentId) return;
-            const student = STUDENTS.find(s => s.id === currentEditingStudentId);
-            const newPerf = document.getElementById("modal-performance-select").value;
-            if (student[currentSession].performance !== newPerf) {
-                if (newPerf === "遲到") student.stats.遲到 = (student.stats.遲到 || 0) + 1;
-                if (newPerf === "未出現") student.stats.未出現 = (student.stats.未出現 || 0) + 1;
-                if (newPerf === "未認真") student.stats.未認真 = (student.stats.未認真 || 0) + 1;
-                if (newPerf === "認真") student.stats.認真 = (student.stats.認真 || 0) + 1;
-                student[currentSession].performance = newPerf;
-            }
+        async function saveStudentModal() {
+            if (!currentEditingStudentId || isHistoryMode()) return;
+            const student = STUDENTS.find(s => Number(s.id) === Number(currentEditingStudentId));
+            if (!student) return;
 
-            const checkboxes = document.querySelectorAll("#modal-tools-container input[type='checkbox']");
+            student[currentSession].performance = document.getElementById("modal-performance-select").value;
             student[currentSession].tools = [];
-            checkboxes.forEach(cb => { if (cb.checked) student[currentSession].tools.push(cb.value); });
+            document.querySelectorAll("#modal-tools-container input:checked").forEach(cb => {
+                student[currentSession].tools.push(cb.value);
+            });
 
             closeStudentModal();
             renderAll();
+            await saveData();
         }
 
+        // 工具管理
+        function openManageToolsModal() {
+            if (isHistoryMode()) {
+                alert("歷史紀錄為唯讀模式。");
+                return;
+            }
+            renderManageToolsList();
+            document.getElementById("manage-tools-modal").classList.remove("hidden");
+        }
+
+        function closeManageToolsModal() {
+            document.getElementById("manage-tools-modal").classList.add("hidden");
+        }
+
+        function renderManageToolsList() {
+            const container = document.getElementById("manage-tools-list");
+            container.innerHTML = TOOL_TAGS.map((tool, index) => `
+                <div class="flex gap-2 items-center bg-white p-2 rounded border">
+                    <input id="tool_${index}" value="${tool}" class="flex-1 border rounded p-1 text-xs">
+                    <button onclick="updateTool(${index})" class="bg-sky-600 text-white text-xs px-2 py-1 rounded">修改</button>
+                    <button onclick="deleteTool(${index})" class="bg-rose-600 text-white text-xs px-2 py-1 rounded">刪除</button>
+                </div>
+            `).join("");
+        }
+
+        async function addNewTool() {
+            const input = document.getElementById("new-tool-input");
+            const value = input.value.trim();
+            if (!value) {
+                alert("請輸入工具名稱。");
+                return;
+            }
+            if (TOOL_TAGS.includes(value)) {
+                alert("工具已存在。");
+                return;
+            }
+            TOOL_TAGS.push(value);
+            input.value = "";
+            renderManageToolsList();
+            await saveData();
+        }
+
+        async function updateTool(index) {
+            const input = document.getElementById("tool_" + index);
+            const newValue = input.value.trim();
+            if (!newValue) return;
+
+            const oldValue = TOOL_TAGS[index];
+            if (TOOL_TAGS.includes(newValue) && newValue !== oldValue) {
+                alert("工具名稱已存在。");
+                return;
+            }
+
+            TOOL_TAGS[index] = newValue;
+            STUDENTS.forEach(s => {
+                ["morning", "afternoon"].forEach(session => {
+                    s[session].tools = s[session].tools.map(t => t === oldValue ? newValue : t);
+                });
+            });
+
+            renderManageToolsList();
+            renderAll();
+            await saveData();
+        }
+
+        async function deleteTool(index) {
+            const tool = TOOL_TAGS[index];
+            if (!confirm(`確定刪除「${tool}」？`)) return;
+
+            TOOL_TAGS.splice(index, 1);
+            STUDENTS.forEach(s => {
+                ["morning", "afternoon"].forEach(session => {
+                    s[session].tools = s[session].tools.filter(t => t !== tool);
+                });
+            });
+
+            renderManageToolsList();
+            renderAll();
+            await saveData();
+        }
+
+        // 工具統計
+        function openToolsSummaryModal() {
+            const counts = {};
+            TOOL_TAGS.forEach(t => counts[t] = 0);
+
+            STUDENTS.forEach(s => {
+                (s[currentSession].tools || []).forEach(t => {
+                    if (counts[t] === undefined) counts[t] = 0;
+                    counts[t]++;
+                });
+            });
+
+            document.getElementById("tools-summary-title").innerText = `掃具需求統計（${currentSession === "morning" ? "早上" : "下午"}）`;
+            const tbody = document.getElementById("tools-summary-table-body");
+            tbody.innerHTML = Object.entries(counts).map(([tool, count]) => `
+                <tr class="border-b">
+                    <td class="p-3 font-bold">${tool}</td>
+                    <td class="p-3 text-center text-teal-600 font-black">${count}</td>
+                </tr>
+            `).join("");
+
+            document.getElementById("tools-summary-modal").classList.remove("hidden");
+        }
+
+        function closeToolsSummaryModal() {
+            document.getElementById("tools-summary-modal").classList.add("hidden");
+        }
+
+        // 區域管理
         function openAddZoneModal() {
-            document.getElementById("zone-modal-title").innerText = `新增掃地區域 (${currentSession === 'morning' ? '早上' : '下午'})`;
+            if (isHistoryMode()) {
+                alert("歷史紀錄為唯讀模式。");
+                return;
+            }
+            document.getElementById("zone-modal-title").innerText = `新增掃地區域（${currentSession === "morning" ? "早上" : "下午"}）`;
             document.getElementById("zone-edit-id").value = "";
             document.getElementById("zone-name-input").value = "";
-            document.getElementById("zone-capacity-input").value = "6";
+            document.getElementById("zone-capacity-input").value = 6;
             document.getElementById("zone-modal").classList.remove("hidden");
         }
 
         function openEditZoneModal(zoneId) {
-            let zones = getCurrentZones();
-            const zone = zones.find(z => z.id === zoneId);
+            if (isHistoryMode()) return;
+            const zone = getCurrentZones().find(z => z.id === zoneId);
+            if (!zone) return;
+
             document.getElementById("zone-modal-title").innerText = "編輯掃地區域";
             document.getElementById("zone-edit-id").value = zone.id;
             document.getElementById("zone-name-input").value = zone.name;
@@ -911,81 +874,241 @@
             document.getElementById("zone-modal").classList.remove("hidden");
         }
 
-        function closeZoneModal() { document.getElementById("zone-modal").classList.add("hidden"); }
+        function closeZoneModal() {
+            document.getElementById("zone-modal").classList.add("hidden");
+        }
 
-        function saveZoneModal() {
-            const editId = document.getElementById("zone-edit-id").value;
+        async function saveZoneModal() {
+            if (isHistoryMode()) return;
+            const id = document.getElementById("zone-edit-id").value;
             const name = document.getElementById("zone-name-input").value.trim();
             const capacity = Number(document.getElementById("zone-capacity-input").value);
-            if (!name) { alert("請輸入區域名稱！"); return; }
 
-            let zones = getCurrentZones();
-            if (editId) {
-                const zone = zones.find(z => z.id === editId);
-                if (zone) { zone.name = name; zone.capacity = capacity; }
-            } else {
-                zones.push({ id: 'z_' + Date.now(), name: name, capacity: capacity, leaderId: null, order: zones.length + 1 });
+            if (!name) {
+                alert("請輸入區域名稱。");
+                return;
             }
+            if (!capacity || capacity < 1) {
+                alert("需求人數必須至少 1 人。");
+                return;
+            }
+
+            const zones = getCurrentZones();
+            if (id) {
+                const zone = zones.find(z => z.id === id);
+                if (zone) {
+                    zone.name = name;
+                    zone.capacity = capacity;
+                }
+            } else {
+                zones.push({
+                    id: "z_" + Date.now(),
+                    name: name,
+                    capacity: capacity,
+                    leaderId: null,
+                    order: zones.length + 1
+                });
+            }
+
             closeZoneModal();
             renderAll();
+            await saveData();
         }
 
-        function deleteZone(zoneId) {
-            if (confirm("確定要刪除此區域嗎？")) {
-                STUDENTS.forEach(s => { 
-                    if (s[currentSession].zoneId === zoneId) { 
-                        s[currentSession].zoneId = null; 
-                        s[currentSession].isLeader = false; 
-                        s[currentSession].tools = []; 
-                    } 
-                });
-                if (currentSession === "morning") {
-                    ZONES_MORNING = ZONES_MORNING.filter(z => z.id !== zoneId);
-                } else {
-                    ZONES_AFTERNOON = ZONES_AFTERNOON.filter(z => z.id !== zoneId);
+        async function deleteZone(zoneId) {
+            if (isHistoryMode()) return;
+            if (!confirm("確定刪除此區域嗎？")) return;
+
+            STUDENTS.forEach(s => {
+                if (s[currentSession].zoneId === zoneId) {
+                    s[currentSession].zoneId = null;
+                    s[currentSession].tools = [];
                 }
-                renderAll();
+            });
+
+            if (currentSession === "morning") {
+                ZONES_MORNING = ZONES_MORNING.filter(z => z.id !== zoneId);
+            } else {
+                ZONES_AFTERNOON = ZONES_AFTERNOON.filter(z => z.id !== zoneId);
+            }
+
+            renderAll();
+            await saveData();
+        }
+
+        async function moveZone(zoneId, direction) {
+            if (isHistoryMode()) return;
+            const zones = getCurrentZones().slice().sort((a, b) => a.order - b.order);
+            const index = zones.findIndex(z => z.id === zoneId);
+            if (index < 0) return;
+
+            if (direction === "up" && index > 0) {
+                const temp = zones[index].order;
+                zones[index].order = zones[index - 1].order;
+                zones[index - 1].order = temp;
+            }
+            if (direction === "down" && index < zones.length - 1) {
+                const temp = zones[index].order;
+                zones[index].order = zones[index + 1].order;
+                zones[index + 1].order = temp;
+            }
+
+            renderAll();
+            await saveData();
+        }
+
+        async function resetCurrentSessionAssignments() {
+            if (isHistoryMode()) return;
+            if (!confirm(`確定清空 ${currentSession === "morning" ? "早上" : "下午"} 所有排班嗎？`)) return;
+
+            STUDENTS.forEach(s => {
+                s[currentSession].zoneId = null;
+                s[currentSession].tools = [];
+            });
+            getCurrentZones().forEach(z => z.leaderId = null);
+
+            renderAll();
+            await saveData();
+        }
+
+        // 歷史日曆邏輯
+        async function openCalendarModal() {
+            await loadHistoryDatesFromCloud();
+            renderCalendarGrid();
+            document.getElementById("calendar-modal").classList.remove("hidden");
+        }
+
+        function closeCalendarModal() {
+            document.getElementById("calendar-modal").classList.add("hidden");
+        }
+
+        function changeCalendarMonth(direction) {
+            calendarMonth += direction;
+            if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear++;
+            }
+            if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear--;
+            }
+            renderCalendarGrid();
+        }
+
+        function renderCalendarGrid() {
+            document.getElementById("calendar-month-title").innerText = `${calendarYear}年 ${calendarMonth + 1}月`;
+            const grid = document.getElementById("calendar-grid");
+            const first = new Date(calendarYear, calendarMonth, 1).getDay();
+            const days = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+
+            let html = "";
+            for (let i = 0; i < first; i++) html += "<div></div>";
+
+            for (let day = 1; day <= days; day++) {
+                const date = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                const has = cloudHistoryDates.includes(date) || localStorage.getItem("cleaning_history_" + date);
+                const selected = date === currentViewDate;
+
+                let cls = "bg-slate-50 border text-slate-700";
+                if (selected) cls = "bg-indigo-600 text-white border-indigo-600 font-bold";
+                else if (has) cls = "bg-emerald-50 text-emerald-700 border-emerald-300 font-bold";
+
+                html += `
+                    <button onclick="selectHistoryDate('${date}')" class="${cls} p-2 rounded-lg text-xs h-11">
+                        ${day}
+                        ${has ? `<div class="w-1.5 h-1.5 bg-emerald-500 rounded-full mx-auto mt-1"></div>` : ""}
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        async function loadHistoryDatesFromCloud() {
+            if (!GAS_WEB_APP_URL) return;
+            try {
+                const response = await fetch(GAS_WEB_APP_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "getHistoryDates" })
+                });
+                const result = await response.json();
+                if (result.success && Array.isArray(result.dates)) {
+                    cloudHistoryDates = result.dates;
+                }
+            } catch (error) {
+                console.log("歷史日期讀取失敗", error);
             }
         }
 
-        function moveZone(zoneId, direction) {
-            let zones = getCurrentZones();
-            zones.sort((a, b) => a.order - b.order);
-            const index = zones.findIndex(z => z.id === zoneId);
-            if (index === -1) return;
-            if (direction === 'up' && index > 0) {
-                const temp = zones[index].order; zones[index].order = zones[index - 1].order; zones[index - 1].order = temp;
-            } else if (direction === 'down' && index < zones.length - 1) {
-                const temp = zones[index].order; zones[index].order = zones[index + 1].order; zones[index + 1].order = temp;
+        async function selectHistoryDate(date) {
+            closeCalendarModal();
+            updateSyncStatus("正在載入歷史資料...", "text-yellow-300");
+            try {
+                let payload = null;
+                if (GAS_WEB_APP_URL) {
+                    const response = await fetch(GAS_WEB_APP_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action: "getHistory", date: date })
+                    });
+                    const result = await response.json();
+                    if (result.success && result.hasData) payload = result.data;
+                }
+                if (!payload) {
+                    const local = localStorage.getItem("cleaning_history_" + date);
+                    if (local) payload = JSON.parse(local);
+                }
+                if (!payload) {
+                    alert("這一天沒有歷史紀錄。");
+                    updateSyncStatus("沒有找到歷史資料", "text-rose-300");
+                    return;
+                }
+
+                currentViewDate = date;
+                applyPayload(payload);
+                renderAll();
+                updateSyncStatus("目前檢視歷史紀錄", "text-orange-300");
+            } catch (error) {
+                console.error(error);
+                alert("歷史資料載入失敗。");
             }
+        }
+
+        async function returnToCurrent() {
+            currentViewDate = "PERMANENT";
+            updateSyncStatus("正在恢復目前排班...", "text-yellow-300");
+            await loadCurrentFromCloud();
             renderAll();
         }
 
+        // 統計總表
         function openStatsModal() {
+            const counts = {};
+            STUDENTS.forEach(s => {
+                counts[s.id] = { name: s.name, 認真: 0, 遲到: 0, 未出現: 0, 未認真: 0 };
+            });
+
+            STUDENTS.forEach(s => {
+                const p = s[currentSession].performance;
+                if (counts[s.id][p] !== undefined) counts[s.id][p]++;
+            });
+
             const tbody = document.getElementById("stats-table-body");
-            tbody.innerHTML = STUDENTS.map(s => `
-                <tr class="hover:bg-slate-50 border-b">
-                    <td class="p-3 font-bold text-slate-800">${s.name}</td>
-                    <td class="p-3 text-center text-emerald-600 font-bold">${s.stats.認真 || 0}</td>
-                    <td class="p-3 text-center text-amber-600 font-bold">${s.stats.遲到 || 0}</td>
-                    <td class="p-3 text-center text-rose-600 font-bold">${s.stats.未出現 || 0}</td>
-                    <td class="p-3 text-center text-orange-600 font-bold">${s.stats.未認真 || 0}</td>
+            tbody.innerHTML = Object.values(counts).map(s => `
+                <tr class="border-b hover:bg-slate-50">
+                    <td class="p-3 font-bold">${s.name}</td>
+                    <td class="p-3 text-center text-emerald-600 font-bold">${s.認真}</td>
+                    <td class="p-3 text-center text-amber-600 font-bold">${s.遲到}</td>
+                    <td class="p-3 text-center text-rose-600 font-bold">${s.未出現}</td>
+                    <td class="p-3 text-center text-orange-600 font-bold">${s.未認真}</td>
                 </tr>
             `).join("");
+
             document.getElementById("stats-modal").classList.remove("hidden");
         }
 
-        function closeStatsModal() { document.getElementById("stats-modal").classList.add("hidden"); }
-
-        function resetCurrentSessionAssignments() {
-            if (confirm(`確定要清空【${currentSession === 'morning' ? '早上' : '下午'}時段】的所有排班嗎？`)) {
-                STUDENTS.forEach(s => { 
-                    s[currentSession].zoneId = null; 
-                    s[currentSession].isLeader = false; 
-                    s[currentSession].tools = []; 
-                });
-                renderAll();
-            }
+        function closeStatsModal() {
+            document.getElementById("stats-modal").classList.add("hidden");
         }
     </script>
 </body>
