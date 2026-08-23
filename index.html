@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,6 +14,7 @@
         .history-mode { background: #fff7ed; }
     </style>
 </head>
+
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
     <!-- 頂部導覽列 -->
@@ -51,7 +53,7 @@
         </div>
     </header>
 
-    <!-- 歷史模式提示列 -->
+    <!-- 歷史模式提示 -->
     <div id="history-banner" class="hidden bg-orange-500 text-white px-4 py-2 text-center text-sm font-bold">
         ⚠️ 目前正在檢視歷史紀錄：<span id="history-date-label"></span>
         <button onclick="returnToCurrent()" class="ml-3 bg-white text-orange-600 px-3 py-1 rounded-lg text-xs">
@@ -59,7 +61,7 @@
         </button>
     </div>
 
-    <!-- 時段切換列 -->
+    <!-- 時段切換 -->
     <div class="bg-indigo-800 text-white shadow-inner py-3 px-4">
         <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center gap-2">
@@ -79,7 +81,7 @@
         </div>
     </div>
 
-    <!-- 主體分配畫面 -->
+    <!-- 主體分配區 -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-4 gap-6">
         <!-- 待分配學生 -->
         <aside class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-4 h-fit lg:sticky lg:top-28">
@@ -91,7 +93,7 @@
             <div id="unassigned-container" class="flex flex-wrap gap-1.5 max-h-[50vh] overflow-y-auto p-2 bg-slate-50 rounded-lg border"></div>
         </aside>
 
-        <!-- 各打掃區域清單 -->
+        <!-- 區域分配 -->
         <section class="lg:col-span-3 flex flex-col gap-6">
             <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm border">
                 <div>
@@ -128,7 +130,7 @@
         </div>
     </div>
 
-    <!-- Modal：管理掃具清單 -->
+    <!-- Modal：管理掃具 -->
     <div id="manage-tools-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between border-b pb-3">
@@ -144,7 +146,7 @@
         </div>
     </div>
 
-    <!-- Modal：歷史紀錄日曆 -->
+    <!-- Modal：歷史日曆 -->
     <div id="calendar-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between border-b pb-3">
@@ -171,7 +173,7 @@
         </div>
     </div>
 
-    <!-- Modal：學生個人工具與表現設定 -->
+    <!-- Modal：學生管理 -->
     <div id="student-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between border-b pb-3">
@@ -212,7 +214,7 @@
         </div>
     </div>
 
-    <!-- Modal：全班表現統計總表 -->
+    <!-- Modal：表現統計總表 -->
     <div id="stats-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex justify-between border-b pb-3">
@@ -239,9 +241,10 @@
 
     <script>
         /*************************************************
-         * 前端邏輯與狀態管理
+         * 前端邏輯
          *************************************************/
-        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5LpLxILSFaD6_O1YNfRh4tLmZfbWODTDexQejCWb9NTy-QpUWzn9Wbr3VfGNZRNrS4A/exec";
+
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxEoYzX-1H5tblylltelxJzOnaQSuWWGz2Ye0Cbf9jbjiiBep5hb8JzaQa4QPS8a-hcsw/exec";
 
         let currentSession = "morning";
         let currentViewDate = "PERMANENT";
@@ -250,7 +253,9 @@
         let cloudHistoryDates = [];
         let currentEditingStudentId = null;
 
-        // 初始化學生清單 (1~30號)
+        /* ============================
+           建立學生
+        ============================ */
         let STUDENTS = [];
         for (let i = 1; i <= 30; i++) {
             STUDENTS.push({
@@ -261,7 +266,9 @@
             });
         }
 
-        // 預設區域設定
+        /* ============================
+           區域
+        ============================ */
         let ZONES_MORNING = [
             { id: "z_m1", name: "汽車停放區", capacity: 6, leaderId: null, order: 1 },
             { id: "z_m2", name: "華徑步道", capacity: 6, leaderId: null, order: 2 },
@@ -284,7 +291,9 @@
 
         let TOOL_TAGS = ["竹掃把", "塑膠掃把", "畚斗", "夾子", "橘水桶", "大垃圾桶", "拖把", "抹布"];
 
-        // 輔助函式
+        /* ============================
+           工具
+        ============================ */
         function getCurrentZones() {
             return currentSession === "morning" ? ZONES_MORNING : ZONES_AFTERNOON;
         }
@@ -293,19 +302,19 @@
             return currentViewDate !== "PERMANENT";
         }
 
+        /* ============================
+           同步狀態
+        ============================ */
         function updateSyncStatus(text, color = "text-indigo-200") {
             const el = document.getElementById("sync-status-label");
             el.className = "text-xs " + color;
             el.innerText = "雲端同步狀態：" + text;
         }
 
-        function getTodayString() {
-            const d = new Date();
-            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-        }
-
-        // 初始化
-        document.addEventListener("DOMContentLoaded", async function() {
+        /* ============================
+           初始化
+        ============================ */
+        document.addEventListener("DOMContentLoaded", async function () {
             loadLocalBackup();
             renderAll();
             await loadCurrentFromCloud();
@@ -313,22 +322,28 @@
             renderCalendarGrid();
         });
 
-        // 本機備份
+        /* ============================
+           本機備份
+        ============================ */
         function saveLocalBackup() {
-            localStorage.setItem("cleaning_current_v2", JSON.stringify(buildPayload()));
+            const payload = buildPayload();
+            localStorage.setItem("cleaning_current_v2", JSON.stringify(payload));
         }
 
         function loadLocalBackup() {
             try {
                 const data = localStorage.getItem("cleaning_current_v2");
                 if (!data) return;
-                applyPayload(JSON.parse(data));
+                const parsed = JSON.parse(data);
+                applyPayload(parsed);
             } catch (error) {
                 console.log("本機資料讀取失敗", error);
             }
         }
 
-        // Payload 封裝與解析
+        /* ============================
+           Payload
+        ============================ */
         function buildPayload() {
             return {
                 students: STUDENTS,
@@ -347,7 +362,7 @@
         }
 
         function normalizeStudents(students) {
-            return students.map(function(s, index) {
+            return students.map(function (s, index) {
                 if (!s.morning) s.morning = { zoneId: null, tools: [], performance: "認真" };
                 if (!s.afternoon) s.afternoon = { zoneId: null, tools: [], performance: "認真" };
                 if (!Array.isArray(s.morning.tools)) s.morning.tools = [];
@@ -358,13 +373,16 @@
             });
         }
 
-        // 雲端同步功能
+        /* ============================
+           GET 雲端目前排班
+        ============================ */
         async function loadCurrentFromCloud() {
             if (!GAS_WEB_APP_URL) return;
             try {
                 updateSyncStatus("正在載入雲端資料...", "text-yellow-300");
                 const response = await fetch(GAS_WEB_APP_URL, { method: "GET" });
                 const result = await response.json();
+
                 if (result.success && result.hasData && result.data) {
                     applyPayload(result.data);
                     saveLocalBackup();
@@ -379,6 +397,9 @@
             }
         }
 
+        /* ============================
+           儲存目前排班
+        ============================ */
         async function syncCurrentToCloud() {
             if (isHistoryMode()) {
                 alert("目前是歷史紀錄唯讀模式，請先回到目前排班。");
@@ -393,6 +414,7 @@
                 updateSyncStatus("僅儲存於本機", "text-sky-300");
                 return;
             }
+
             updateSyncStatus("正在同步...", "text-yellow-300");
             try {
                 const response = await fetch(GAS_WEB_APP_URL, {
@@ -401,6 +423,7 @@
                     body: JSON.stringify({ action: "saveCurrent", payload: buildPayload() })
                 });
                 const result = await response.json();
+
                 if (result.success) {
                     updateSyncStatus("雲端同步成功", "text-emerald-300");
                 } else {
@@ -413,13 +436,18 @@
             }
         }
 
+        /* ============================
+           每日歷史儲存
+        ============================ */
         async function saveTodayHistory() {
             if (isHistoryMode()) return;
             const date = getTodayString();
+
             if (!GAS_WEB_APP_URL) {
                 localStorage.setItem("cleaning_history_" + date, JSON.stringify(buildPayload()));
                 return;
             }
+
             try {
                 const response = await fetch(GAS_WEB_APP_URL, {
                     method: "POST",
@@ -427,6 +455,7 @@
                     body: JSON.stringify({ action: "saveHistory", date: date, payload: buildPayload() })
                 });
                 const result = await response.json();
+
                 if (result.success) {
                     cloudHistoryDates = cloudHistoryDates.filter(d => d !== date);
                     cloudHistoryDates.push(date);
@@ -438,13 +467,26 @@
             }
         }
 
+        /* ============================
+           自動儲存
+        ============================ */
         async function saveData() {
             if (isHistoryMode()) return;
             saveLocalBackup();
             await saveTodayHistory();
         }
 
-        // 時段切換
+        /* ============================
+           日期
+        ============================ */
+        function getTodayString() {
+            const d = new Date();
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+
+        /* ============================
+           時段切換
+        ============================ */
         function switchSession(session) {
             currentSession = session;
             const m = document.getElementById("btn-session-morning");
@@ -466,7 +508,9 @@
             renderAll();
         }
 
-        // 渲染主畫面
+        /* ============================
+           Render
+        ============================ */
         function renderAll() {
             renderUnassigned();
             renderZones();
@@ -482,6 +526,7 @@
                 container.innerHTML = `<div class="w-full text-center text-xs text-emerald-600 py-4 font-bold">🎉 本時段所有學生皆已分配！</div>`;
                 return;
             }
+
             container.innerHTML = list.map(s => `
                 <span class="bg-white border border-slate-200 text-slate-700 text-xs px-2 py-1 rounded shadow font-bold">
                     ${s.name}
@@ -494,11 +539,11 @@
             const zones = getCurrentZones().slice().sort((a, b) => a.order - b.order);
             const available = STUDENTS.filter(s => s[currentSession].zoneId === null);
 
-            container.innerHTML = zones.map(function(zone) {
+            container.innerHTML = zones.map(function (zone) {
                 const zoneStudents = STUDENTS.filter(s => s[currentSession].zoneId === zone.id);
                 const remaining = Math.max(0, zone.capacity - zoneStudents.length);
-                let slots = "";
 
+                let slots = "";
                 for (let i = 0; i < zone.capacity; i++) {
                     const student = zoneStudents[i];
                     if (student) {
@@ -583,11 +628,16 @@
             }).join("");
         }
 
+        /* ============================
+           編輯模式
+        ============================ */
         function updateEditMode() {
             document.querySelectorAll(".edit-only").forEach(el => {
                 el.style.display = isHistoryMode() ? "none" : "";
             });
+
             document.body.classList.toggle("history-mode", isHistoryMode());
+
             const banner = document.getElementById("history-banner");
             if (isHistoryMode()) {
                 banner.classList.remove("hidden");
@@ -597,6 +647,9 @@
             }
         }
 
+        /* ============================
+           表現
+        ============================ */
         function getPerformanceBadge(perf) {
             const map = {
                 "認真": "bg-emerald-100 text-emerald-700",
@@ -607,9 +660,12 @@
             return `<span class="${map[perf] || map['認真']} text-[10px] px-1.5 py-0.5 rounded font-bold">${perf}</span>`;
         }
 
-        // 學生排班互動
+        /* ============================
+           分配
+        ============================ */
         async function assignStudentToZone(zoneId, studentId) {
             if (isHistoryMode() || !studentId) return;
+
             const student = STUDENTS.find(s => Number(s.id) === Number(studentId));
             const zone = getCurrentZones().find(z => z.id === zoneId);
             if (!student || !zone) return;
@@ -626,8 +682,12 @@
             await saveData();
         }
 
+        /* ============================
+           移除
+        ============================ */
         async function removeFromZone(studentId) {
             if (isHistoryMode()) return;
+
             const student = STUDENTS.find(s => Number(s.id) === Number(studentId));
             if (!student) return;
 
@@ -637,8 +697,12 @@
             await saveData();
         }
 
+        /* ============================
+           負責人
+        ============================ */
         async function setZoneLeader(zoneId, leaderId) {
             if (isHistoryMode()) return;
+
             const zone = getCurrentZones().find(z => z.id === zoneId);
             if (!zone) return;
 
@@ -647,11 +711,15 @@
             await saveData();
         }
 
-        // 回報對話框
+        /* ============================
+           回報
+        ============================ */
         function openReportModal(zoneId) {
             if (isHistoryMode()) return;
+
             const zone = getCurrentZones().find(z => z.id === zoneId);
             const students = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
+
             if (!students.length) {
                 alert("此區域目前沒有學生。");
                 return;
@@ -687,21 +755,26 @@
 
         async function submitReport(zoneId) {
             if (isHistoryMode()) return;
+
             const students = STUDENTS.filter(s => s[currentSession].zoneId === zoneId);
             students.forEach(s => {
                 const select = document.getElementById("report_" + s.id);
                 if (select) s[currentSession].performance = select.value;
             });
+
             document.getElementById("temp-report-modal").remove();
             renderAll();
             await saveData();
             alert("工作表現已儲存！");
         }
 
-        // 學生工具/表現 Modal
+        /* ============================
+           學生工具
+        ============================ */
         function openStudentModal(studentId) {
             if (isHistoryMode()) return;
             currentEditingStudentId = Number(studentId);
+
             const student = STUDENTS.find(s => Number(s.id) === Number(studentId));
             if (!student) return;
 
@@ -726,13 +799,15 @@
 
         async function saveStudentModal() {
             if (!currentEditingStudentId || isHistoryMode()) return;
+
             const student = STUDENTS.find(s => Number(s.id) === Number(currentEditingStudentId));
             if (!student) return;
 
             student[currentSession].performance = document.getElementById("modal-performance-select").value;
             student[currentSession].tools = [];
-            document.querySelectorAll("#modal-tools-container input:checked").forEach(cb => {
-                student[currentSession].tools.push(cb.value);
+
+            document.querySelectorAll("#modal-tools-container input:checked").forEach(checkbox => {
+                student[currentSession].tools.push(checkbox.value);
             });
 
             closeStudentModal();
@@ -740,7 +815,9 @@
             await saveData();
         }
 
-        // 工具管理
+        /* ============================
+           工具管理
+        ============================ */
         function openManageToolsModal() {
             if (isHistoryMode()) {
                 alert("歷史紀錄為唯讀模式。");
@@ -768,6 +845,7 @@
         async function addNewTool() {
             const input = document.getElementById("new-tool-input");
             const value = input.value.trim();
+
             if (!value) {
                 alert("請輸入工具名稱。");
                 return;
@@ -776,6 +854,7 @@
                 alert("工具已存在。");
                 return;
             }
+
             TOOL_TAGS.push(value);
             input.value = "";
             renderManageToolsList();
@@ -821,7 +900,9 @@
             await saveData();
         }
 
-        // 工具統計
+        /* ============================
+           工具統計
+        ============================ */
         function openToolsSummaryModal() {
             const counts = {};
             TOOL_TAGS.forEach(t => counts[t] = 0);
@@ -834,6 +915,7 @@
             });
 
             document.getElementById("tools-summary-title").innerText = `掃具需求統計（${currentSession === "morning" ? "早上" : "下午"}）`;
+
             const tbody = document.getElementById("tools-summary-table-body");
             tbody.innerHTML = Object.entries(counts).map(([tool, count]) => `
                 <tr class="border-b">
@@ -849,12 +931,15 @@
             document.getElementById("tools-summary-modal").classList.add("hidden");
         }
 
-        // 區域管理
+        /* ============================
+           區域管理
+        ============================ */
         function openAddZoneModal() {
             if (isHistoryMode()) {
                 alert("歷史紀錄為唯讀模式。");
                 return;
             }
+
             document.getElementById("zone-modal-title").innerText = `新增掃地區域（${currentSession === "morning" ? "早上" : "下午"}）`;
             document.getElementById("zone-edit-id").value = "";
             document.getElementById("zone-name-input").value = "";
@@ -880,6 +965,7 @@
 
         async function saveZoneModal() {
             if (isHistoryMode()) return;
+
             const id = document.getElementById("zone-edit-id").value;
             const name = document.getElementById("zone-name-input").value.trim();
             const capacity = Number(document.getElementById("zone-capacity-input").value);
@@ -938,6 +1024,7 @@
 
         async function moveZone(zoneId, direction) {
             if (isHistoryMode()) return;
+
             const zones = getCurrentZones().slice().sort((a, b) => a.order - b.order);
             const index = zones.findIndex(z => z.id === zoneId);
             if (index < 0) return;
@@ -957,6 +1044,9 @@
             await saveData();
         }
 
+        /* ============================
+           清空
+        ============================ */
         async function resetCurrentSessionAssignments() {
             if (isHistoryMode()) return;
             if (!confirm(`確定清空 ${currentSession === "morning" ? "早上" : "下午"} 所有排班嗎？`)) return;
@@ -965,13 +1055,15 @@
                 s[currentSession].zoneId = null;
                 s[currentSession].tools = [];
             });
-            getCurrentZones().forEach(z => z.leaderId = null);
 
+            getCurrentZones().forEach(z => z.leaderId = null);
             renderAll();
             await saveData();
         }
 
-        // 歷史日曆邏輯
+        /* ============================
+           歷史日曆
+        ============================ */
         async function openCalendarModal() {
             await loadHistoryDatesFromCloud();
             renderCalendarGrid();
@@ -1010,8 +1102,11 @@
                 const selected = date === currentViewDate;
 
                 let cls = "bg-slate-50 border text-slate-700";
-                if (selected) cls = "bg-indigo-600 text-white border-indigo-600 font-bold";
-                else if (has) cls = "bg-emerald-50 text-emerald-700 border-emerald-300 font-bold";
+                if (selected) {
+                    cls = "bg-indigo-600 text-white border-indigo-600 font-bold";
+                } else if (has) {
+                    cls = "bg-emerald-50 text-emerald-700 border-emerald-300 font-bold";
+                }
 
                 html += `
                     <button onclick="selectHistoryDate('${date}')" class="${cls} p-2 rounded-lg text-xs h-11">
@@ -1020,9 +1115,13 @@
                     </button>
                 `;
             }
+
             grid.innerHTML = html;
         }
 
+        /* ============================
+           載入歷史日期
+        ============================ */
         async function loadHistoryDatesFromCloud() {
             if (!GAS_WEB_APP_URL) return;
             try {
@@ -1040,9 +1139,13 @@
             }
         }
 
+        /* ============================
+           選擇歷史
+        ============================ */
         async function selectHistoryDate(date) {
             closeCalendarModal();
             updateSyncStatus("正在載入歷史資料...", "text-yellow-300");
+
             try {
                 let payload = null;
                 if (GAS_WEB_APP_URL) {
@@ -1052,12 +1155,16 @@
                         body: JSON.stringify({ action: "getHistory", date: date })
                     });
                     const result = await response.json();
-                    if (result.success && result.hasData) payload = result.data;
+                    if (result.success && result.hasData) {
+                        payload = result.data;
+                    }
                 }
+
                 if (!payload) {
                     const local = localStorage.getItem("cleaning_history_" + date);
                     if (local) payload = JSON.parse(local);
                 }
+
                 if (!payload) {
                     alert("這一天沒有歷史紀錄。");
                     updateSyncStatus("沒有找到歷史資料", "text-rose-300");
@@ -1074,6 +1181,9 @@
             }
         }
 
+        /* ============================
+           回目前
+        ============================ */
         async function returnToCurrent() {
             currentViewDate = "PERMANENT";
             updateSyncStatus("正在恢復目前排班...", "text-yellow-300");
@@ -1081,7 +1191,9 @@
             renderAll();
         }
 
-        // 統計總表
+        /* ============================
+           統計
+        ============================ */
         function openStatsModal() {
             const counts = {};
             STUDENTS.forEach(s => {
@@ -1111,5 +1223,6 @@
             document.getElementById("stats-modal").classList.add("hidden");
         }
     </script>
+
 </body>
 </html>
