@@ -1507,6 +1507,155 @@
   else init();
 })();
 </script>
+<!--
+  Workzone 掃地工作系統增強 2：一頁顯示所有工作分配（不用往下拉）
+  使用方式：把下面整段貼到 index.html 最後面，放在前一段拖拉程式碼之後、</body> 之前，只貼一次。
+  效果：
+    1. 區域自動改成多欄排滿畫面（下午 12 區約 4 欄 x 3 列、早上 10 區約 5 欄 x 2 列，依螢幕寬度自動調整）
+    2. 卡片、標題列、待分配欄壓縮間距，座號維持大字
+    3. 高度還是不夠時，整頁自動等比例縮小到一頁為止，不出現捲軸
+    4. 右上角有「一頁顯示」開關，可切回原本捲動版面；設定會記住
+  適用電腦與電子白板橫向畫面；手機直向（寬度小於 760px）自動停用一頁顯示，維持捲動。
+  拖拉、互換、下拉選單、同步功能都不受影響。
+-->
+<style>
+  .wz-fit-toggle {
+    background: #0f766e; color: #fff; font-size: .75rem; font-weight: 700;
+    padding: .5rem .75rem; border-radius: .5rem; box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  }
+  html.wz-fit body { overflow: hidden !important; }
+  html.wz-fit header > div { padding-top: .35rem !important; padding-bottom: .35rem !important; max-width: none !important; }
+  html.wz-fit header h1 { font-size: 1rem !important; }
+  html.wz-fit #history-banner + div { padding-top: .35rem !important; padding-bottom: .35rem !important; }
+  html.wz-fit #history-banner + div > div { max-width: none !important; }
+  html.wz-fit main {
+    max-width: none !important; width: 100% !important;
+    padding: .5rem .75rem !important; gap: .75rem !important;
+    grid-template-columns: 10rem minmax(0, 1fr) !important;
+  }
+  html.wz-fit main > aside { position: static !important; padding: .6rem !important; grid-column: span 1 !important; }
+  html.wz-fit main > section { grid-column: span 1 !important; }
+  html.wz-fit #unassigned-container { max-height: none !important; }
+  html.wz-fit main > section { gap: .5rem !important; }
+  html.wz-fit main > section > div:first-child { padding: .45rem .75rem !important; }
+  html.wz-fit #section-title { font-size: 1.125rem !important; }
+  html.wz-fit .wz-hint { display: inline; margin-left: .75rem; }
+  html.wz-fit #zones-container { gap: .6rem !important; }
+  html.wz-fit #zones-container > div { padding: .55rem .65rem !important; border-radius: .75rem !important; }
+  html.wz-fit #zones-container > div > div:first-child { margin-bottom: .3rem !important; }
+  html.wz-fit #zones-container h3 { font-size: 1.25rem !important; line-height: 1.2 !important; }
+  html.wz-fit #zones-container .edit-only { margin-bottom: .15rem !important; }
+  html.wz-fit #zones-container .edit-only button { padding: 0 .2rem !important; font-size: .8rem !important; line-height: 1.2 !important; }
+  html.wz-fit #zones-container > div > div.bg-indigo-50 {
+    padding: .3rem .5rem !important; margin-bottom: .4rem !important; font-size: .8rem !important;
+  }
+  html.wz-fit #zones-container select { font-size: .9rem !important; padding: .2rem !important; max-width: 7rem; }
+  html.wz-fit #zones-container > div > div.grid { gap: .4rem !important; }
+  html.wz-fit #zones-container > div > div.grid > div { padding: .35rem .5rem !important; }
+</style>
+<script>
+(function () {
+  "use strict";
+  if (window.__wzFitInstalled) return;
+  window.__wzFitInstalled = true;
+
+  var STORAGE_KEY = "wz_fit_one_page";
+  var timer = null;
+
+  function isEnabled() {
+    try { return localStorage.getItem(STORAGE_KEY) !== "0"; }
+    catch (e) { return true; }
+  }
+
+  function setEnabled(on) {
+    try { localStorage.setItem(STORAGE_KEY, on ? "1" : "0"); } catch (e) {}
+  }
+
+  function addToggle() {
+    if (document.querySelector(".wz-fit-toggle")) return;
+    var bar = document.querySelector("header > div > div:last-child");
+    if (!bar) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "wz-fit-toggle";
+    btn.title = "切換一頁顯示所有工作分配，或回到原本捲動版面";
+    btn.addEventListener("click", function () {
+      setEnabled(!isEnabled());
+      fit();
+    });
+    bar.appendChild(btn);
+  }
+
+  function updateToggle(active) {
+    var btn = document.querySelector(".wz-fit-toggle");
+    if (btn) btn.textContent = active ? "🖥️ 一頁顯示：開" : "🖥️ 一頁顯示：關";
+  }
+
+  function chooseColumns(zoneCount) {
+    var available = window.innerWidth - 208;
+    var cols = Math.floor(available / 285);
+    cols = Math.max(2, Math.min(5, cols));
+    while (Math.ceil(zoneCount / cols) > 3 && cols < 6) cols++;
+    return cols;
+  }
+
+  function fit() {
+    var main = document.querySelector("main");
+    var zones = document.getElementById("zones-container");
+    if (!main || !zones) return;
+    var active = isEnabled() && window.innerWidth >= 760;
+    document.documentElement.classList.toggle("wz-fit", active);
+    updateToggle(active);
+    if (!active) {
+      main.style.zoom = "";
+      main.style.transform = "";
+      zones.style.gridTemplateColumns = "";
+      return;
+    }
+    var zoneCount = zones.children.length || 12;
+    zones.style.gridTemplateColumns = "repeat(" + chooseColumns(zoneCount) + ", minmax(0, 1fr))";
+    main.style.zoom = "1";
+    main.style.transform = "";
+    requestAnimationFrame(function () {
+      var header = document.querySelector("header");
+      var sessionBar = document.querySelector("#history-banner + div");
+      var banner = document.getElementById("history-banner");
+      var used = (header ? header.offsetHeight : 0) + (sessionBar ? sessionBar.offsetHeight : 0);
+      if (banner && !banner.classList.contains("hidden")) used += banner.offsetHeight;
+      var availableHeight = window.innerHeight - used;
+      var contentHeight = main.scrollHeight;
+      if (availableHeight > 0 && contentHeight > availableHeight) {
+        var scale = Math.max(0.55, availableHeight / contentHeight);
+        if ("zoom" in main.style) {
+          main.style.zoom = String(scale);
+        } else {
+          main.style.transformOrigin = "top left";
+          main.style.transform = "scale(" + scale + ")";
+        }
+      }
+    });
+  }
+
+  function scheduleFit() {
+    clearTimeout(timer);
+    timer = setTimeout(fit, 60);
+  }
+
+  function init() {
+    addToggle();
+    fit();
+    setTimeout(fit, 350);
+    window.addEventListener("resize", scheduleFit);
+    var zones = document.getElementById("zones-container");
+    if (zones) new MutationObserver(scheduleFit).observe(zones, { childList: true });
+    var unassigned = document.getElementById("unassigned-container");
+    if (unassigned) new MutationObserver(scheduleFit).observe(unassigned, { childList: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
 
 </body>
 </html>
