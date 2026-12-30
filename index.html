@@ -1223,6 +1223,290 @@
             document.getElementById("stats-modal").classList.add("hidden");
         }
     </script>
+<!--
+  Workzone 掃地工作系統增強：拖拉座號、互換、座號放大
+  使用方式：把下面整段貼到 index.html 最後面，放在 </script> 之後、</body> 之前。
+  原本的下拉選單、Google Sheets 同步、歷史模式都不受影響。
+  操作：
+    1. 把座號拖到掃地區域空白處 = 移動／指派到該區（滿區會提醒）
+    2. 把座號拖到另一個座號上 = 兩人互換區域（跟待分配座號互換也可以）
+    3. 把座號拖回左邊「待分配學生」 = 取消指派（比照原本 ✕，掃具一併清除）
+  滑鼠與觸控都可以拖。歷史紀錄模式下不能拖。
+-->
+<style>
+  /* 待分配座號：12px 放大到 22px */
+  #unassigned-container { gap: .5rem !important; padding: .75rem !important; }
+  #unassigned-container > span {
+    font-size: 1.375rem !important;
+    line-height: 1.2 !important;
+    font-weight: 800 !important;
+    color: #1e1b4b !important;
+    background: #eef2ff !important;
+    border: 2px solid #a5b4fc !important;
+    border-radius: .65rem !important;
+    padding: .45rem .8rem !important;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 已分配座號：14px 放大到 24px */
+  #zones-container span.font-bold.text-sm {
+    font-size: 1.5rem !important;
+    line-height: 1.25 !important;
+    font-weight: 800 !important;
+    color: #111827 !important;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #zones-container span.font-bold.text-sm > span {
+    font-size: .75rem !important;
+    vertical-align: middle;
+  }
+  /* 區域標題與下拉選單一起放大 */
+  #zones-container h3 { font-size: 1.375rem !important; }
+  #zones-container select { font-size: 1rem !important; padding: .45rem !important; }
+  .wz-student { border: 2px solid #c7d2fe !important; cursor: grab; }
+  .wz-student:active, #unassigned-container > span:active { cursor: grabbing; }
+  .wz-drag-source { opacity: .4 !important; }
+  .wz-drop-zone { outline: 3px solid #6366f1 !important; outline-offset: 2px; background: #eef2ff !important; }
+  .wz-drop-swap { outline: 3px solid #f59e0b !important; outline-offset: 2px; background: #fffbeb !important; }
+  .wz-ghost {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #1e1b4b;
+    background: #e0e7ff;
+    border: 2px solid #6366f1;
+    border-radius: .65rem;
+    padding: .45rem .9rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,.25);
+    transform: translate(-50%, -130%);
+    white-space: nowrap;
+  }
+  .wz-hint { font-size: .875rem; color: #4f46e5; font-weight: 700; margin-top: .35rem; }
+</style>
+<script>
+(function () {
+  "use strict";
+  if (window.__wzDragInstalled) return;
+  window.__wzDragInstalled = true;
+
+  function parseZoneId(card) {
+    var sel = card.querySelector('select[onchange*="assignStudentToZone"]');
+    if (sel) {
+      var m = (sel.getAttribute("onchange") || "").match(/assignStudentToZone\('([^']+)'/);
+      if (m) return m[1];
+    }
+    var buttons = card.querySelectorAll("button[onclick]");
+    for (var i = 0; i < buttons.length; i++) {
+      var mm = (buttons[i].getAttribute("onclick") || "").match(/moveZone\('([^']+)'/);
+      if (mm) return mm[1];
+    }
+    return null;
+  }
+
+  function tagElements() {
+    var unassigned = document.getElementById("unassigned-container");
+    if (unassigned) {
+      unassigned.querySelectorAll(":scope > span").forEach(function (chip) {
+        var m = chip.textContent.trim().match(/^(\d+)號/);
+        if (m && chip.dataset.wzStudentId !== m[1]) chip.dataset.wzStudentId = m[1];
+        chip.title = "拖拉到掃地區域，或拖到另一個座號上互換";
+      });
+    }
+    var zones = document.getElementById("zones-container");
+    if (zones) {
+      zones.querySelectorAll(":scope > div").forEach(function (card) {
+        var zoneId = parseZoneId(card);
+        if (zoneId && card.dataset.wzZoneId !== zoneId) card.dataset.wzZoneId = zoneId;
+      });
+      zones.querySelectorAll('button[onclick*="removeFromZone"]').forEach(function (btn) {
+        var m = (btn.getAttribute("onclick") || "").match(/removeFromZone\((\d+)\)/);
+        if (!m) return;
+        var slot = btn.parentElement && btn.parentElement.parentElement && btn.parentElement.parentElement.parentElement;
+        if (!slot) return;
+        if (slot.dataset.wzStudentId !== m[1]) slot.dataset.wzStudentId = m[1];
+        slot.classList.add("wz-student");
+        slot.title = "拖拉到其他區域，或拖到另一個座號上互換";
+      });
+    }
+  }
+
+  function addHint() {
+    var title = document.getElementById("section-title");
+    if (title && title.parentElement && !title.parentElement.querySelector(".wz-hint")) {
+      var hint = document.createElement("p");
+      hint.className = "wz-hint";
+      hint.textContent = "拖拉座號到區域可移動；拖到另一個座號上可互換；拖回待分配可取消。";
+      title.parentElement.appendChild(hint);
+    }
+  }
+
+  function clearHighlights() {
+    document.querySelectorAll(".wz-drop-zone, .wz-drop-swap").forEach(function (el) {
+      el.classList.remove("wz-drop-zone", "wz-drop-swap");
+    });
+  }
+
+  function findStudent(id) {
+    return STUDENTS.find(function (s) { return Number(s.id) === Number(id); });
+  }
+
+  function clearLeaderIfLeaving(student, fromZoneId) {
+    if (!fromZoneId) return;
+    var zone = getCurrentZones().find(function (z) { return z.id === fromZoneId; });
+    if (zone && Number(zone.leaderId) === Number(student.id)) zone.leaderId = null;
+  }
+
+  async function moveToZone(studentId, zoneId) {
+    var student = findStudent(studentId);
+    var zone = getCurrentZones().find(function (z) { return z.id === zoneId; });
+    if (!student || !zone) return;
+    var fromZoneId = student[currentSession].zoneId;
+    if (fromZoneId === zoneId) return;
+    var count = STUDENTS.filter(function (s) { return s[currentSession].zoneId === zoneId; }).length;
+    if (count >= zone.capacity) {
+      alert("此區域已達到需求人數上限！\n若要換人，請把座號拖到該區某個座號上互換。");
+      return;
+    }
+    clearLeaderIfLeaving(student, fromZoneId);
+    student[currentSession].zoneId = zoneId;
+    renderAll();
+    await saveData();
+  }
+
+  async function swapStudents(idA, idB) {
+    var a = findStudent(idA);
+    var b = findStudent(idB);
+    if (!a || !b || Number(a.id) === Number(b.id)) return;
+    var zoneAId = a[currentSession].zoneId;
+    var zoneBId = b[currentSession].zoneId;
+    if (zoneAId === zoneBId) return;
+    var zones = getCurrentZones();
+    var zoneA = zones.find(function (z) { return z.id === zoneAId; });
+    var zoneB = zones.find(function (z) { return z.id === zoneBId; });
+    var aWasLeader = zoneA && Number(zoneA.leaderId) === Number(a.id);
+    var bWasLeader = zoneB && Number(zoneB.leaderId) === Number(b.id);
+    if (aWasLeader && bWasLeader) {
+      zoneA.leaderId = Number(b.id);
+      zoneB.leaderId = Number(a.id);
+    } else {
+      if (aWasLeader) zoneA.leaderId = null;
+      if (bWasLeader) zoneB.leaderId = null;
+    }
+    a[currentSession].zoneId = zoneBId;
+    b[currentSession].zoneId = zoneAId;
+    renderAll();
+    await saveData();
+  }
+
+  async function moveToUnassigned(studentId) {
+    var student = findStudent(studentId);
+    if (!student || student[currentSession].zoneId === null) return;
+    clearLeaderIfLeaving(student, student[currentSession].zoneId);
+    await removeFromZone(student.id);
+  }
+
+  var drag = null;
+
+  function dropTargetAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    var studentEl = el.closest("[data-wz-student-id]");
+    if (studentEl && Number(studentEl.dataset.wzStudentId) !== Number(drag.studentId)) {
+      return { type: "swap", element: studentEl, studentId: studentEl.dataset.wzStudentId };
+    }
+    var zoneEl = el.closest("[data-wz-zone-id]");
+    if (zoneEl) return { type: "zone", element: zoneEl, zoneId: zoneEl.dataset.wzZoneId };
+    var unassigned = document.getElementById("unassigned-container");
+    if (unassigned && (el === unassigned || unassigned.contains(el) || el.closest("aside"))) {
+      return { type: "unassigned", element: unassigned };
+    }
+    return null;
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    if (drag.ghost) drag.ghost.remove();
+    if (drag.source) drag.source.classList.remove("wz-drag-source");
+    clearHighlights();
+    drag = null;
+  }
+
+  document.addEventListener("pointerdown", function (event) {
+    if (typeof isHistoryMode === "function" && isHistoryMode()) return;
+    if (event.target.closest("button, select, input, textarea, a")) return;
+    var source = event.target.closest("[data-wz-student-id]");
+    if (!source) return;
+    drag = {
+      studentId: source.dataset.wzStudentId,
+      source: source,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+      ghost: null,
+      target: null
+    };
+  });
+
+  document.addEventListener("pointermove", function (event) {
+    if (!drag) return;
+    if (!drag.active) {
+      var dx = event.clientX - drag.startX;
+      var dy = event.clientY - drag.startY;
+      if (Math.hypot(dx, dy) < 8) return;
+      drag.active = true;
+      var student = findStudent(drag.studentId);
+      drag.ghost = document.createElement("div");
+      drag.ghost.className = "wz-ghost";
+      drag.ghost.textContent = student ? student.name : drag.studentId + "號";
+      document.body.appendChild(drag.ghost);
+      drag.source.classList.add("wz-drag-source");
+    }
+    event.preventDefault();
+    drag.ghost.style.left = event.clientX + "px";
+    drag.ghost.style.top = event.clientY + "px";
+    clearHighlights();
+    drag.target = dropTargetAt(event.clientX, event.clientY);
+    if (drag.target) {
+      drag.target.element.classList.add(drag.target.type === "swap" ? "wz-drop-swap" : "wz-drop-zone");
+    }
+  }, { passive: false });
+
+  document.addEventListener("pointerup", async function (event) {
+    if (!drag) return;
+    var finished = drag;
+    var wasActive = finished.active;
+    var target = wasActive ? dropTargetAt(event.clientX, event.clientY) : null;
+    endDrag();
+    if (!wasActive || !target) return;
+    if (typeof isHistoryMode === "function" && isHistoryMode()) return;
+    if (target.type === "swap") await swapStudents(finished.studentId, target.studentId);
+    else if (target.type === "zone") await moveToZone(finished.studentId, target.zoneId);
+    else if (target.type === "unassigned") await moveToUnassigned(finished.studentId);
+  });
+
+  document.addEventListener("pointercancel", endDrag);
+
+  function init() {
+    tagElements();
+    addHint();
+    ["unassigned-container", "zones-container"].forEach(function (id) {
+      var container = document.getElementById(id);
+      if (!container) return;
+      new MutationObserver(function () { tagElements(); }).observe(container, { childList: true, subtree: true });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
 
 </body>
 </html>
